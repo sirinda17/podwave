@@ -1,0 +1,2612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PodWave — Discover & Stream Podcasts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap" rel="stylesheet">
+<style>
+/* ─────────────────────────────────────────────
+   DESIGN TOKENS
+───────────────────────────────────────────── */
+:root{
+  --bg:      #080a10;
+  --bg1:     #0c0e16;
+  --bg2:     #10121c;
+  --bg3:     #161824;
+  --bg4:     #1c1e2c;
+  --bg5:     #222436;
+  --surf:    #181a28;
+  --border:  rgba(255,255,255,.065);
+  --border2: rgba(255,255,255,.11);
+  --text:    #edeaf8;
+  --text2:   #8c8aaa;
+  --text3:   #52506a;
+  --amber:   #f5a623;
+  --amber2:  #fbbe55;
+  --ambergl: rgba(245,166,35,.16);
+  --teal:    #2de8c8;
+  --rose:    #f04e6e;
+  /* layout — scaled for laptop */
+  --nav-w:   200px;
+  --nav-w-collapsed: 52px;
+  --topnav-h:50px;
+  --ph:      72px;
+  --r:       10px;
+  --rsm:     7px;
+  --rlg:     14px;
+  --max-w:   1180px;
+  --fw:      'Bricolage Grotesque',sans-serif;
+  --fb:      'DM Sans',sans-serif;
+  --ease:    cubic-bezier(.22,1,.36,1);
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--fb);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+button{cursor:pointer;font-family:inherit;border:none;background:none;color:inherit}
+input,textarea{font-family:inherit}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--bg5);border-radius:3px}
+
+/* ─────────────────────────────────────────────
+   SHELL  (sidebar + content)
+───────────────────────────────────────────── */
+#shell{display:flex;min-height:100vh}
+
+/* ── TOP NAV BAR ── */
+#topnav{
+  position:fixed;top:0;left:0;right:0;height:var(--topnav-h);
+  background:rgba(8,10,16,.92);
+  backdrop-filter:blur(24px) saturate(180%);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:0;
+  padding:0;
+  z-index:300;
+}
+/* logo area in topnav (replaces left gap) */
+.tn-logo{
+  width:var(--nav-w);flex-shrink:0;
+  display:flex;align-items:center;gap:10px;
+  padding:0 18px;cursor:pointer;
+  border-right:1px solid var(--border);height:100%;
+  text-decoration:none;
+}
+.tn-logo-mark{
+  width:30px;height:30px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+}
+.tn-logo-wordmark{
+  display:flex;flex-direction:column;line-height:1;
+}
+.tn-logo-name{
+  font-family:var(--fw);font-size:15px;font-weight:800;letter-spacing:-.3px;
+  color:var(--text);white-space:nowrap;
+}
+.tn-logo-name span{color:var(--amber)}
+.tn-logo-tag{
+  font-size:8px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;
+  color:var(--text3);margin-top:1px;
+}
+
+/* back/forward history buttons */
+.tn-hist{
+  display:flex;align-items:center;gap:4px;
+  padding:0 14px;border-right:1px solid var(--border);height:100%;
+}
+.tn-hist-btn{
+  width:30px;height:30px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;color:var(--text2);
+  transition:all .15s;
+}
+.tn-hist-btn:hover:not(:disabled){background:var(--bg4);color:var(--text)}
+.tn-hist-btn:disabled{opacity:.28;pointer-events:none}
+
+/* primary nav items */
+.tn-links{
+  display:flex;align-items:center;height:100%;
+  padding:0 6px;
+}
+.tn-link{
+  display:flex;align-items:center;gap:7px;
+  padding:0 16px;height:100%;
+  font-size:13px;font-weight:600;color:var(--text2);
+  position:relative;transition:color .15s;cursor:pointer;
+  white-space:nowrap;
+}
+.tn-link:hover{color:var(--text)}
+.tn-link.active{color:var(--amber)}
+/* amber underline indicator */
+.tn-link::after{
+  content:'';position:absolute;bottom:0;left:16px;right:16px;height:2px;
+  background:var(--amber);border-radius:2px 2px 0 0;
+  transform:scaleX(0);transition:transform .2s var(--ease);
+}
+.tn-link.active::after{transform:scaleX(1)}
+
+/* Library dropdown trigger */
+.tn-lib-wrap{position:relative;height:100%;display:flex;align-items:center}
+.tn-lib-caret{font-size:10px;transition:transform .2s}
+.tn-lib-wrap.open .tn-lib-caret{transform:rotate(180deg)}
+.tn-lib-wrap.open .tn-link{color:var(--text)}
+
+/* Library dropdown panel */
+.tn-dropdown{
+  position:absolute;top:calc(100% + 2px);left:0;
+  min-width:220px;
+  background:var(--bg2);border:1px solid var(--border2);
+  border-radius:var(--rlg);
+  box-shadow:0 20px 48px rgba(0,0,0,.6);
+  overflow:hidden;
+  opacity:0;transform:translateY(8px) scale(.97);
+  transition:all .2s var(--ease);pointer-events:none;
+  z-index:400;
+}
+.tn-lib-wrap.open .tn-dropdown{opacity:1;transform:translateY(0) scale(1);pointer-events:all}
+.tn-dd-item{
+  display:flex;align-items:center;gap:11px;
+  padding:11px 18px;cursor:pointer;transition:background .13s;
+  font-size:13px;font-weight:500;color:var(--text2);
+}
+.tn-dd-item:hover{background:var(--bg4);color:var(--text)}
+.tn-dd-item.active{color:var(--amber)}
+.tn-dd-sep{height:1px;background:var(--border);margin:4px 0}
+.tn-dd-icon{font-size:16px;width:22px;text-align:center;flex-shrink:0}
+
+/* breadcrumb / current page indicator on right side */
+.tn-breadcrumb{
+  flex:1;display:flex;align-items:center;
+  padding:0 20px;gap:8px;
+  font-size:12px;color:var(--text3);
+  overflow:hidden;
+}
+.tn-bc-sep{color:var(--text3);font-size:10px}
+.tn-bc-cur{font-weight:600;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* search shortcut in topnav right */
+.tn-right{
+  display:flex;align-items:center;gap:8px;
+  padding:0 16px;
+  margin-left:auto;
+  border-left:1px solid var(--border);height:100%;
+}
+.tn-search-pill{
+  display:flex;align-items:center;gap:8px;
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:50px;padding:6px 14px;
+  font-size:12px;color:var(--text3);cursor:pointer;
+  transition:all .18s;min-width:160px;
+}
+.tn-search-pill:hover{background:var(--bg4);border-color:var(--amber);color:var(--text2)}
+/* breadcrumb clickable ancestors */
+.tn-breadcrumb span:not(.tn-bc-sep):not(.tn-bc-cur){cursor:pointer;transition:color .15s}
+.tn-breadcrumb span:not(.tn-bc-sep):not(.tn-bc-cur):hover{color:var(--amber)}
+
+/* ── SIDEBAR ── */
+#sidebar{
+  width:var(--nav-w);position:fixed;top:var(--topnav-h);left:0;bottom:0;
+  background:var(--bg1);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;z-index:200;
+  transition:width .28s var(--ease),transform .28s var(--ease);overflow:hidden;
+}
+/* Collapsed: sidebar shrinks to icon-only width */
+body.sb-collapsed #sidebar{ width:var(--nav-w-collapsed) }
+body.sb-collapsed #content{ margin-left:var(--nav-w-collapsed) }
+body.sb-collapsed #player  { left:var(--nav-w-collapsed) }
+body.sb-collapsed .tn-logo { width:var(--nav-w-collapsed);padding:0;justify-content:center }
+body.sb-collapsed .tn-logo-wordmark{ display:none }
+
+/* Floating reopen button — visible ONLY when collapsed */
+#sb-reopen{
+  display:none; /* hidden by default */
+  position:fixed;top:calc(var(--topnav-h) + 12px);left:0;
+  width:var(--nav-w-collapsed);height:36px;
+  align-items:center;justify-content:center;
+  background:var(--bg1);border-right:1px solid var(--border);
+  border-bottom:1px solid var(--border);
+  color:var(--text2);font-size:18px;cursor:pointer;
+  z-index:201;transition:background .15s,color .15s;
+}
+#sb-reopen:hover{background:var(--bg3);color:var(--amber)}
+body.sb-collapsed #sb-reopen{ display:flex }
+
+/* Sidebar toggle button (collapse arrow inside sidebar header) */
+.sb-toggle{
+  display:flex;align-items:center;justify-content:center;
+  width:28px;height:28px;border-radius:var(--rsm);
+  color:var(--text3);font-size:14px;
+  transition:all .15s;flex-shrink:0;cursor:pointer;margin-left:auto;
+}
+.sb-toggle:hover{background:var(--bg3);color:var(--text)}
+/* Label / info hiding when collapsed */
+body.sb-collapsed .sb-item-label{ opacity:0;width:0;overflow:hidden;white-space:nowrap }
+body.sb-collapsed .sb-item{ justify-content:center;padding:9px 0 }
+body.sb-collapsed .sb-divider{ margin:10px 8px }
+body.sb-collapsed .sb-section-lbl{ display:none }
+body.sb-collapsed .sb-fp-info{ opacity:0;width:0;overflow:hidden }
+body.sb-collapsed .sb-fp{ justify-content:center }
+/* Smooth label transitions */
+.sb-item-label{ transition:opacity .2s var(--ease),width .2s;display:inline }
+.sb-fp-info{ transition:opacity .2s var(--ease),width .2s }
+.sb-logo{
+  display:flex;align-items:center;gap:10px;padding:18px 16px;
+  cursor:pointer;border-bottom:1px solid var(--border);flex-shrink:0;
+  transition:padding .28s var(--ease);
+}
+.sb-logo-icon{
+  width:32px;height:32px;border-radius:9px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--amber),var(--rose));
+  display:flex;align-items:center;justify-content:center;font-size:15px;
+}
+.sb-logo-text{font-family:var(--fw);font-size:16px;font-weight:800;letter-spacing:-.4px;white-space:nowrap;overflow:hidden;transition:opacity .2s,width .2s}
+.sb-logo-text span{color:var(--amber)}
+
+.sb-section-lbl{
+  padding:18px 20px 7px;
+  font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--text3);
+  flex-shrink:0;
+}
+.sb-nav{display:flex;flex-direction:column;gap:2px;padding:8px 10px 0;flex-shrink:0}
+.sb-item{
+  display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:var(--rsm);
+  font-size:14px;font-weight:500;color:var(--text2);transition:all .18s;text-align:left;
+}
+.sb-item:hover{background:var(--bg3);color:var(--text)}
+.sb-item.active{background:var(--bg4);color:var(--amber);font-weight:600}
+.sb-icon{font-size:17px;width:22px;text-align:center;flex-shrink:0}
+.sb-divider{height:1px;background:var(--border);margin:12px 20px;flex-shrink:0}
+.sb-followed{flex:1;overflow-y:auto;padding:0 10px 80px}
+.sb-fp{
+  display:flex;align-items:center;gap:10px;padding:8px 12px;
+  border-radius:var(--rsm);cursor:pointer;transition:background .15s;
+}
+.sb-fp:hover{background:var(--bg3)}
+.sb-fp-art{
+  width:34px;height:34px;border-radius:8px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:16px;
+}
+.sb-fp-info{min-width:0}
+.sb-fp-title{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-fp-eps{font-size:11px;color:var(--text3)}
+
+/* ── MAIN CONTENT ── */
+#content{margin-left:var(--nav-w);flex:1;padding-bottom:calc(var(--ph) + 20px);padding-top:var(--topnav-h);min-height:100vh;transition:margin-left .28s var(--ease)}
+.ci{max-width:var(--max-w);margin:0 auto;padding:0 28px}
+.page{animation:fadeUp .28s var(--ease) both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+/* ─────────────────────────────────────────────
+   SECTION ICON  — inline SVG helper
+───────────────────────────────────────────── */
+.sec-icon{
+  width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.sec-icon svg{display:block;fill:currentColor}
+.section{padding:28px 0 6px}
+.sec-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.sec-title{font-family:var(--fw);font-size:16px;font-weight:700;letter-spacing:-.3px;display:flex;align-items:center;gap:8px}
+.see-all{font-size:11px;font-weight:600;color:var(--amber);transition:opacity .15s}
+.see-all:hover{opacity:.7}
+
+/* ─────────────────────────────────────────────
+   PODCAST CARDS  — 3-col grid for home sections
+   Detail/search pages can override with .pod-grid-5
+───────────────────────────────────────────── */
+.pod-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:20px;
+  align-items:start;
+}
+/* 5-col wider grid for search results */
+.pod-grid-5{
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:18px;align-items:start;
+}
+@media(max-width:1380px){.pod-grid-5{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:1060px){.pod-grid-5,.pod-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:760px) {.pod-grid-5,.pod-grid{grid-template-columns:repeat(2,1fr);gap:12px}}
+
+.pod-card{
+  background:var(--surf);border:1px solid var(--border);
+  border-radius:var(--rlg);overflow:hidden;cursor:pointer;
+  transition:transform .22s var(--ease),box-shadow .22s,border-color .22s;
+  display:flex;flex-direction:column;
+}
+.pod-card:hover{
+  transform:translateY(-4px);
+  box-shadow:0 14px 32px rgba(0,0,0,.45);
+  border-color:rgba(245,166,35,.28);
+}
+.pod-art{
+  width:100%;aspect-ratio:1/1;
+  display:flex;align-items:center;justify-content:center;
+  font-size:40px;position:relative;overflow:hidden;flex-shrink:0;
+}
+.pod-art::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(180deg,transparent 55%,rgba(0,0,0,.55) 100%);
+}
+.pod-badge{
+  position:absolute;top:8px;left:8px;z-index:2;
+  background:var(--rose);color:#fff;
+  font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;
+  padding:2px 8px;border-radius:50px;
+}
+.pod-body{padding:10px 12px 12px;flex:1;display:flex;flex-direction:column}
+.pod-cat{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--teal);margin-bottom:4px}
+.pod-title{
+  font-family:var(--fw);font-size:12px;font-weight:700;line-height:1.35;
+  margin-bottom:3px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  min-height:calc(12px * 1.35 * 2);
+}
+.pod-author{font-size:10px;color:var(--text3);margin-bottom:auto;padding-bottom:6px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pod-footer{display:flex;align-items:center;justify-content:space-between;margin-top:5px}
+.pod-stat{font-size:10px;color:var(--text3)}
+.pod-playbtn{
+  width:26px;height:26px;border-radius:50%;
+  background:var(--amber);color:#000;font-size:10px;
+  display:flex;align-items:center;justify-content:center;
+  transition:all .15s;box-shadow:0 2px 10px var(--ambergl);flex-shrink:0;
+}
+.pod-playbtn:hover{background:var(--amber2);transform:scale(1.1)}
+
+/* ─────────────────────────────────────────────
+   EPISODE ROWS
+───────────────────────────────────────────── */
+.ep-list{display:flex;flex-direction:column;gap:1px}
+.ep-row{
+  display:flex;align-items:center;gap:12px;
+  padding:9px 12px;border-radius:var(--rsm);cursor:pointer;transition:background .15s;
+}
+.ep-row:hover{background:var(--bg3)}
+.ep-row.playing{background:rgba(245,166,35,.06)}
+.ep-idx{width:20px;font-size:11px;color:var(--text3);text-align:center;flex-shrink:0}
+.ep-row.playing .ep-idx{color:var(--amber)}
+.ep-art{width:42px;height:42px;border-radius:var(--rsm);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:20px}
+.ep-info{flex:1;min-width:0}
+.ep-title{font-size:12px;font-weight:600;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ep-row.playing .ep-title{color:var(--amber)}
+.ep-meta{font-size:10px;color:var(--text3);display:flex;align-items:center;gap:6px}
+.ep-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.ep-dur{font-size:10px;color:var(--text2);background:var(--bg4);padding:2px 8px;border-radius:50px}
+.ep-btn{
+  width:28px;height:28px;border-radius:50%;
+  background:var(--bg4);border:1px solid var(--border);color:var(--text);font-size:11px;
+  display:flex;align-items:center;justify-content:center;transition:all .15s;
+}
+.ep-btn:hover{background:var(--amber);border-color:var(--amber);color:#000}
+/* Heart like button — solid white → solid red */
+.ep-like{
+  width:26px;height:26px;border-radius:50%;
+  font-size:15px;display:flex;align-items:center;justify-content:center;
+  transition:all .18s;background:none;border:none;
+  color:#fff; /* white when not liked */
+  opacity:.5;
+}
+.ep-like:hover{opacity:1;color:var(--rose);transform:scale(1.15)}
+.ep-like.liked{color:var(--rose);opacity:1;transform:scale(1)}
+
+/* playing wave */
+.wave{display:inline-flex;align-items:flex-end;gap:2px;height:13px}
+.wave span{display:block;width:3px;border-radius:2px;background:var(--amber);animation:wv 1s ease-in-out infinite}
+.wave span:nth-child(2){animation-delay:.15s}
+.wave span:nth-child(3){animation-delay:.3s}
+@keyframes wv{0%,100%{height:3px}50%{height:13px}}
+
+/* ─────────────────────────────────────────────
+   CATEGORY CARDS  — 6-col grid
+───────────────────────────────────────────── */
+.cat-grid{
+  display:grid;
+  grid-template-columns:repeat(6,1fr);
+  gap:14px;
+}
+@media(max-width:1100px){.cat-grid{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:760px) {.cat-grid{grid-template-columns:repeat(3,1fr);gap:10px}}
+.cat-card{
+  background:var(--surf);border:1px solid var(--border);border-radius:var(--r);
+  padding:18px 12px 14px;text-align:center;cursor:pointer;
+  transition:transform .2s,box-shadow .2s;position:relative;overflow:hidden;
+}
+.cat-card::before{content:'';position:absolute;inset:0;background:var(--cc,#fff);opacity:.04;transition:opacity .2s}
+.cat-card:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,.4)}
+.cat-card:hover::before{opacity:.1}
+.cat-icon{font-size:26px;margin-bottom:7px}
+.cat-name{font-family:var(--fw);font-size:11px;font-weight:700}
+.cat-cnt{font-size:10px;color:var(--text3);margin-top:2px}
+
+/* ─────────────────────────────────────────────
+   BUTTONS
+───────────────────────────────────────────── */
+.btn{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:8px 18px;border-radius:50px;
+  font-family:var(--fw);font-size:12px;font-weight:700;
+  cursor:pointer;transition:all .18s;letter-spacing:.2px;
+}
+.btn-amber{background:var(--amber);color:#000;box-shadow:0 3px 14px var(--ambergl)}
+.btn-amber:hover{background:var(--amber2);transform:translateY(-1px)}
+.btn-ghost{background:transparent;border:1px solid var(--border2);color:var(--text)}
+.btn-ghost:hover{background:var(--bg3);border-color:var(--text3)}
+.btn-follow{background:var(--amber);color:#000;padding:7px 18px;border-radius:50px;font-family:var(--fw);font-size:12px;font-weight:700;transition:all .18s}
+.btn-follow.following{background:transparent;border:1px solid var(--amber);color:var(--amber)}
+.btn-follow:hover{opacity:.85}
+
+/* ─────────────────────────────────────────────
+   HERO  (homepage top banner)
+───────────────────────────────────────────── */
+.hero{
+  padding:32px 0 28px;
+  background:linear-gradient(180deg,rgba(245,166,35,.07) 0%,transparent 100%);
+  border-bottom:1px solid var(--border);
+  position:relative;overflow:hidden;
+}
+.hero::before{
+  content:'';position:absolute;top:-60px;right:0;
+  width:400px;height:400px;border-radius:50%;
+  background:radial-gradient(circle,rgba(45,232,200,.05) 0%,transparent 70%);
+  pointer-events:none;
+}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  background:rgba(245,166,35,.1);border:1px solid rgba(245,166,35,.22);
+  color:var(--amber2);font-size:10px;font-weight:700;
+  padding:3px 11px;border-radius:50px;letter-spacing:.5px;text-transform:uppercase;margin-bottom:14px;
+}
+.hero-dot{width:5px;height:5px;border-radius:50%;background:var(--amber);animation:pd 2s infinite}
+@keyframes pd{0%,100%{opacity:1}50%{opacity:.35}}
+.hero h1{font-family:var(--fw);font-size:clamp(22px,2.8vw,38px);font-weight:800;letter-spacing:-1.2px;line-height:1.1;margin-bottom:10px}
+.hero h1 em{font-style:normal;color:var(--amber)}
+.hero p{font-size:13px;color:var(--text2);line-height:1.65;max-width:440px;margin-bottom:20px}
+.hero-btns{display:flex;gap:10px;flex-wrap:wrap}
+
+/* ─────────────────────────────────────────────
+   RECENTLY PLAYED  — shows 3 cards, arrows at card-window edges
+───────────────────────────────────────────── */
+.rp-outer{position:relative}
+.rp-viewport{overflow:hidden;border-radius:var(--rsm)}
+.rp-track{
+  display:flex;gap:14px;
+  transition:transform .38s var(--ease);
+  width:max-content;
+}
+.rp-card{
+  width:252px;display:flex;align-items:center;gap:11px;
+  background:var(--surf);border:1px solid var(--border);
+  border-radius:var(--r);padding:11px 13px;cursor:pointer;
+  transition:all .18s;flex-shrink:0;
+}
+.rp-card:hover{background:var(--bg4);border-color:rgba(245,166,35,.22)}
+.rp-art{width:44px;height:44px;border-radius:9px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:21px}
+.rp-info{flex:1;min-width:0}
+.rp-ep{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:2px}
+.rp-pod{font-size:10px;color:var(--text3);margin-bottom:6px}
+.rp-bar{height:3px;background:var(--bg5);border-radius:2px;overflow:hidden}
+.rp-bar-fill{height:100%;background:var(--amber);border-radius:2px}
+.rp-play{
+  width:28px;height:28px;border-radius:50%;
+  background:var(--amber);color:#000;flex-shrink:0;font-size:10px;
+  display:flex;align-items:center;justify-content:center;transition:all .15s;
+}
+.rp-play:hover{background:var(--amber2);transform:scale(1.08)}
+/* Arrows sit just outside the visible 3-card window */
+.rp-arrow{
+  position:absolute;top:50%;transform:translateY(-50%);
+  width:34px;height:34px;border-radius:50%;
+  background:var(--bg4);border:1px solid var(--border2);color:var(--text);
+  display:flex;align-items:center;justify-content:center;font-size:14px;
+  z-index:5;transition:all .18s;box-shadow:0 4px 14px rgba(0,0,0,.4);
+}
+.rp-arrow:hover{background:var(--amber);color:#000;border-color:var(--amber)}
+/* left arrow: just past left edge of viewport */
+.rp-arrow.left{left:-17px}
+/* right arrow: just past right edge of 3-card window */
+.rp-arrow.right{right:-17px}
+.rp-arrow:disabled{opacity:.28;pointer-events:none}
+
+/* ─────────────────────────────────────────────
+   SEARCH PAGE
+───────────────────────────────────────────── */
+.search-hero{padding:40px 0 24px;border-bottom:1px solid var(--border)}
+.pg-title{font-family:var(--fw);font-size:clamp(22px,3vw,34px);font-weight:800;letter-spacing:-1px;margin-bottom:20px}
+.pg-title span{color:var(--amber)}
+.pg-sub{color:var(--text2);font-size:13px;margin-top:5px}
+
+/* search input + autocomplete wrapper */
+.search-wrap{position:relative;max-width:680px;margin-bottom:20px}
+.search-ico{position:absolute;left:16px;top:50%;transform:translateY(-50%);font-size:18px;color:var(--text3);pointer-events:none;z-index:1}
+#main-search{
+  width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:14px;
+  padding:15px 20px 15px 50px;
+  font-family:var(--fw);font-size:17px;font-weight:600;
+  color:var(--text);outline:none;transition:all .2s;
+}
+#main-search:focus{border-color:var(--amber);box-shadow:0 0 0 3px var(--ambergl);background:var(--bg4)}
+#main-search::placeholder{color:var(--text3)}
+
+/* autocomplete dropdown */
+#ac-drop{
+  position:absolute;top:calc(100% + 6px);left:0;right:0;
+  background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);
+  box-shadow:0 20px 48px rgba(0,0,0,.55);z-index:400;
+  max-height:380px;overflow-y:auto;
+  display:none;
+}
+#ac-drop.open{display:block}
+.ac-lbl{padding:10px 16px 5px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text3)}
+.ac-item{display:flex;align-items:center;gap:12px;padding:10px 16px;cursor:pointer;transition:background .13s}
+.ac-item:hover,.ac-item.focused{background:var(--bg4)}
+.ac-art{width:40px;height:40px;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:20px}
+.ac-info{flex:1;min-width:0}
+.ac-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ac-sub{font-size:11px;color:var(--text3)}
+.ac-tag{font-size:10px;background:var(--bg5);color:var(--teal);padding:2px 8px;border-radius:50px;flex-shrink:0;font-weight:600}
+mark{background:rgba(245,166,35,.25);color:var(--amber2);border-radius:3px;padding:0 1px}
+
+.pill-row{display:flex;gap:8px;flex-wrap:wrap}
+.pill{
+  padding:7px 16px;border-radius:50px;font-size:12px;font-weight:600;
+  background:var(--bg3);border:1px solid var(--border);color:var(--text2);
+  cursor:pointer;transition:all .15s;
+}
+.pill:hover,.pill.active{background:var(--amber);color:#000;border-color:var(--amber)}
+
+/* ── TRENDING RANKED LIST ── */
+.trend-list{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+.trend-item{
+  display:flex;align-items:center;gap:14px;
+  padding:10px 14px;border-radius:var(--rsm);cursor:pointer;
+  background:var(--surf);border:1px solid var(--border);
+  transition:all .18s;
+}
+.trend-item:hover{background:var(--bg4);border-color:rgba(245,166,35,.28);transform:translateX(3px)}
+/* rank badge */
+.trend-rank{
+  width:28px;height:28px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--fw);font-size:13px;font-weight:800;
+  background:var(--bg4);color:var(--text3);
+}
+/* top 3 get special treatment */
+.trend-item.top1 .trend-rank{background:linear-gradient(135deg,#FFD700,#FFA500);color:#000;font-size:14px}
+.trend-item.top2 .trend-rank{background:linear-gradient(135deg,#C0C0C0,#A0A0A0);color:#000}
+.trend-item.top3 .trend-rank{background:linear-gradient(135deg,#CD7F32,#A0522D);color:#fff}
+.trend-item.top1 .trend-name{font-size:15px;font-weight:700;color:var(--text)}
+.trend-item.top2 .trend-name{font-size:14px;font-weight:700;color:var(--text)}
+.trend-item.top3 .trend-name{font-size:13px;font-weight:700;color:var(--text)}
+.trend-name{
+  flex:1;font-family:var(--fw);font-size:12px;font-weight:600;color:var(--text2);
+}
+.trend-meta{font-size:10px;color:var(--text3);flex-shrink:0}
+.trend-bar{
+  width:60px;height:4px;background:var(--bg5);border-radius:2px;overflow:hidden;flex-shrink:0;
+}
+.trend-bar-fill{height:100%;background:linear-gradient(90deg,var(--amber),var(--rose));border-radius:2px}
+.sr-hd{font-family:var(--fw);font-size:15px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.no-results{text-align:center;padding:56px 20px;color:var(--text3)}
+.no-results .nr-icon{font-size:52px;margin-bottom:14px}
+
+/* ─────────────────────────────────────────────
+   PAGE HEADERS  (categories, library)
+───────────────────────────────────────────── */
+.pg-hd{padding:36px 0 20px;border-bottom:1px solid var(--border)}
+.empty{text-align:center;padding:56px 20px;color:var(--text3)}
+.empty .ei{font-size:52px;margin-bottom:14px}
+.empty .et{font-family:var(--fw);font-size:16px;font-weight:700;margin-bottom:6px;color:var(--text2)}
+.empty p{font-size:13px;line-height:1.6}
+.back-btn{display:inline-flex;align-items:center;gap:8px;color:var(--text2);font-size:13px;padding:20px 0 0;cursor:pointer;transition:color .15s}
+.back-btn:hover{color:var(--text)}
+
+/* ─────────────────────────────────────────────
+   LIBRARY TABS
+───────────────────────────────────────────── */
+.lib-tabs{display:flex;gap:4px;padding:20px 0 0;border-bottom:1px solid var(--border)}
+.lib-tab{
+  padding:10px 20px;border-radius:var(--rsm) var(--rsm) 0 0;
+  font-size:13px;font-weight:600;color:var(--text3);
+  border:1px solid transparent;border-bottom:none;
+  transition:all .15s;position:relative;bottom:-1px;
+}
+.lib-tab:hover{color:var(--text2);background:var(--bg3)}
+.lib-tab.active{background:var(--bg2);border-color:var(--border);color:var(--amber);border-bottom:1px solid var(--bg2)}
+.lib-body{padding:28px 0 40px}
+
+/* ─────────────────────────────────────────────
+   PLAYLIST CARDS  (Library page)
+───────────────────────────────────────────── */
+.pl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px;margin-bottom:24px}
+.pl-card{
+  background:var(--surf);border:1px solid var(--border);
+  border-radius:var(--rlg);overflow:hidden;cursor:pointer;transition:all .2s;
+}
+.pl-card:hover{transform:translateY(-4px);box-shadow:0 16px 36px rgba(0,0,0,.42)}
+.pl-cover{height:130px;display:flex;align-items:center;justify-content:center;font-size:54px;position:relative}
+.pl-ep-cnt{
+  position:absolute;bottom:8px;right:8px;
+  background:rgba(0,0,0,.72);color:#fff;font-size:10px;font-weight:700;
+  padding:3px 8px;border-radius:50px;
+}
+.pl-body{padding:14px}
+.pl-name{font-family:var(--fw);font-size:14px;font-weight:700;margin-bottom:4px}
+.pl-meta{font-size:11px;color:var(--text3)}
+.pl-foot{padding:0 14px 14px;display:flex;gap:8px}
+.pl-btn{
+  flex:1;padding:7px;border-radius:var(--rsm);font-size:12px;font-weight:600;
+  text-align:center;transition:all .15s;border:1px solid var(--border);color:var(--text2);
+}
+.pl-btn:hover{background:var(--bg4)}
+.pl-btn.del:hover{background:rgba(240,78,110,.15);color:var(--rose);border-color:var(--rose)}
+.pl-new{
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;
+  background:var(--bg3);border:1px dashed var(--border2);border-radius:var(--rlg);
+  height:200px;cursor:pointer;transition:all .2s;color:var(--text3);
+}
+.pl-new:hover{background:var(--bg4);border-color:var(--amber);color:var(--amber)}
+.pl-new .ni{font-size:30px}
+.pl-new .nl{font-size:13px;font-weight:600}
+
+/* create playlist inline form */
+.pl-create-form{
+  background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);
+  padding:18px;margin-bottom:22px;display:none;
+}
+.pl-create-form.open{display:block}
+.pl-create-form h4{font-family:var(--fw);font-size:14px;font-weight:700;margin-bottom:14px}
+.pl-create-form input{
+  width:100%;background:var(--bg4);border:1px solid var(--border2);border-radius:var(--rsm);
+  padding:10px 14px;font-size:14px;color:var(--text);outline:none;transition:border-color .2s;margin-bottom:12px;
+}
+.pl-create-form input:focus{border-color:var(--amber)}
+.pl-create-form-btns{display:flex;gap:10px}
+.pl-create-form-btns button{flex:1;padding:10px;border-radius:var(--rsm);font-size:13px;font-weight:700;transition:all .15s}
+
+/* ─────────────────────────────────────────────
+   PODCAST DETAIL PAGE
+───────────────────────────────────────────── */
+.det-hero{
+  padding:28px 0 32px;display:flex;gap:30px;align-items:flex-start;
+  border-bottom:1px solid var(--border);
+  background:linear-gradient(180deg,var(--bg2) 0%,transparent 100%);
+}
+.det-art{
+  width:200px;height:200px;border-radius:18px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:82px;
+  box-shadow:0 22px 52px rgba(0,0,0,.6);
+}
+.det-info{flex:1;min-width:0}
+.det-cat{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--teal);margin-bottom:8px}
+.det-title{font-family:var(--fw);font-size:clamp(20px,3vw,34px);font-weight:800;letter-spacing:-1px;margin-bottom:7px;line-height:1.15}
+.det-author{font-size:13px;color:var(--text2);margin-bottom:14px}
+.det-desc{font-size:13px;line-height:1.75;color:var(--text2);max-width:520px;margin-bottom:18px}
+.det-stats{display:flex;gap:24px;margin-bottom:20px}
+.ds-v{font-family:var(--fw);font-size:18px;font-weight:800}
+.ds-l{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.8px}
+.det-actions{display:flex;gap:10px;flex-wrap:wrap}
+.det-eps{padding:28px 0 48px}
+.det-eps-hd{font-family:var(--fw);font-size:18px;font-weight:800;letter-spacing:-.5px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between}
+
+/* ─────────────────────────────────────────────
+   PLAYLIST DETAIL PAGE
+───────────────────────────────────────────── */
+.pd-hero{padding:28px 0 32px;display:flex;gap:30px;align-items:flex-start;border-bottom:1px solid var(--border)}
+.pd-art{width:180px;height:180px;border-radius:18px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:72px;box-shadow:0 20px 48px rgba(0,0,0,.55)}
+.pd-info{flex:1;min-width:0}
+.pd-tag{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--teal);margin-bottom:8px}
+.pd-title{font-family:var(--fw);font-size:clamp(20px,3vw,30px);font-weight:800;letter-spacing:-1px;margin-bottom:7px}
+.pd-meta{font-size:13px;color:var(--text2);margin-bottom:18px}
+.pd-actions{display:flex;gap:10px;flex-wrap:wrap}
+
+/* ─────────────────────────────────────────────
+   MINI PLAYER  (fixed bottom bar)
+───────────────────────────────────────────── */
+#player{
+  position:fixed;bottom:0;left:var(--nav-w);right:0;height:var(--ph);
+  background:rgba(8,10,16,.96);
+  backdrop-filter:blur(28px) saturate(200%);
+  border-top:1px solid var(--border);
+  display:flex;align-items:center;gap:14px;padding:0 24px;
+  transform:translateY(100%);transition:transform .35s var(--ease);z-index:500;
+}
+#player.up{transform:translateY(0)}
+
+.p-cover{
+  width:52px;height:52px;border-radius:10px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:25px;
+  cursor:pointer;transition:transform .15s;
+}
+.p-cover:hover{transform:scale(1.06)}
+.p-info{width:200px;flex-shrink:0;cursor:pointer;min-width:0;overflow:hidden}
+.p-ep{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:2px}
+.p-pod{font-size:11px;color:var(--text3)}
+
+.p-center{flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0;padding:0 16px}
+.p-controls{display:flex;align-items:center;gap:10px}
+.p-ctrl{
+  background:none;border:none;color:var(--text2);
+  font-size:18px;padding:5px;display:flex;align-items:center;justify-content:center;
+  transition:color .15s;
+}
+.p-ctrl:hover{color:var(--text)}
+.p-play{
+  width:44px;height:44px;border-radius:50%;
+  background:var(--amber);color:#000;
+  display:flex;align-items:center;justify-content:center;
+  transition:all .15s;box-shadow:0 2px 18px var(--ambergl);
+  /* Force explicit color so icons are always visible */
+  fill:#000;
+}
+.p-play:hover{background:var(--amber2);transform:scale(1.07)}
+/* SVG icons inside player buttons */
+.p-play svg, .p-ctrl svg { display:block;pointer-events:none }
+.p-ctrl svg { fill:currentColor }
+
+/* ── TIMELINE  (native <input type=range> for glitch-free drag) ── */
+.p-timeline{width:100%;display:flex;align-items:center;gap:10px}
+.p-time{font-size:11px;color:var(--text3);flex-shrink:0;font-variant-numeric:tabular-nums;min-width:36px}
+.p-time.r{text-align:right}
+
+.p-range{
+  -webkit-appearance:none;appearance:none;
+  flex:1;height:4px;border-radius:2px;cursor:pointer;outline:none;border:none;
+  /* gradient filled dynamically via --pct CSS variable */
+  background:linear-gradient(
+    to right,
+    var(--amber) 0%,
+    var(--amber) var(--pct,0%),
+    var(--bg5)   var(--pct,0%),
+    var(--bg5)   100%
+  );
+}
+.p-range::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;
+  width:14px;height:14px;border-radius:50%;
+  background:#fff;cursor:pointer;
+  box-shadow:0 1px 5px rgba(0,0,0,.5);
+  transition:transform .1s;
+}
+.p-range::-webkit-slider-thumb:hover{transform:scale(1.3)}
+.p-range::-moz-range-thumb{
+  width:14px;height:14px;border-radius:50%;
+  background:#fff;cursor:pointer;border:none;
+  box-shadow:0 1px 5px rgba(0,0,0,.5);
+}
+.p-range::-moz-range-track{height:4px;background:transparent}
+
+.p-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
+
+/* volume */
+.p-vol-row{display:flex;align-items:center;gap:6px}
+.p-vol-ico{font-size:14px;color:var(--text3)}
+.p-vol{
+  width:76px;height:4px;appearance:none;background:var(--bg4);
+  border-radius:2px;cursor:pointer;outline:none;
+}
+.p-vol::-webkit-slider-thumb{appearance:none;width:12px;height:12px;background:var(--text2);border-radius:50%}
+
+/* Add to Playlist button */
+.p-atp{
+  display:flex;align-items:center;gap:6px;
+  padding:7px 13px;border-radius:var(--rsm);
+  font-size:12px;font-weight:600;color:var(--text2);
+  border:1px solid var(--border);background:none;
+  transition:all .15s;white-space:nowrap;
+}
+.p-atp:hover{background:var(--bg3);color:var(--amber);border-color:var(--amber)}
+
+/* ── PLAYER HEART (favorite) BUTTON ── */
+.p-heart{
+  width:30px;height:30px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;
+  color:#fff; /* solid white when not liked */
+  transition:all .18s;background:none;border:none;
+}
+.p-heart:hover{color:var(--rose);transform:scale(1.15)}
+.p-heart.liked{color:var(--rose);animation:heartPop .25s var(--ease)}
+@keyframes heartPop{0%{transform:scale(1)}50%{transform:scale(1.35)}100%{transform:scale(1)}}
+
+/* ── TOPNAV SEARCH OVERLAY ── */
+#tn-search-overlay{
+  position:fixed;top:var(--topnav-h);left:0;right:0;
+  background:rgba(8,10,16,.97);backdrop-filter:blur(28px) saturate(180%);
+  border-bottom:1px solid var(--border2);
+  padding:18px 24px 20px;
+  z-index:500;
+  opacity:0;transform:translateY(-8px);
+  transition:all .22s var(--ease);pointer-events:none;
+}
+#tn-search-overlay.open{opacity:1;transform:translateY(0);pointer-events:all}
+.tns-wrap{max-width:680px;margin:0 auto;position:relative}
+.tns-ico{position:absolute;left:16px;top:50%;transform:translateY(-50%);font-size:17px;color:var(--text3);pointer-events:none;z-index:1}
+#tn-inp{
+  width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:12px;
+  padding:13px 20px 13px 48px;
+  font-family:var(--fw);font-size:15px;font-weight:600;
+  color:var(--text);outline:none;transition:all .2s;
+}
+#tn-inp:focus{border-color:var(--amber);box-shadow:0 0 0 3px var(--ambergl);background:var(--bg4)}
+#tn-inp::placeholder{color:var(--text3)}
+#tn-results{max-height:380px;overflow-y:auto;margin-top:10px}
+.tns-close{
+  position:absolute;right:0;top:50%;transform:translateY(-50%);
+  width:32px;height:32px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;color:var(--text3);transition:all .15s;
+}
+.tns-close:hover{background:var(--bg4);color:var(--text)}
+.tns-sec-lbl{padding:10px 4px 5px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text3)}
+.tns-item{
+  display:flex;align-items:center;gap:12px;
+  padding:9px 4px;cursor:pointer;border-radius:var(--rsm);transition:background .12s;
+}
+.tns-item:hover{background:var(--bg4);padding-left:8px}
+.tns-art{width:38px;height:38px;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:18px}
+.tns-info{flex:1;min-width:0}
+.tns-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tns-sub{font-size:11px;color:var(--text3)}
+.tns-tag{font-size:10px;background:var(--bg5);color:var(--teal);padding:2px 8px;border-radius:50px;flex-shrink:0;font-weight:600}
+.tns-empty{text-align:center;padding:24px;color:var(--text3);font-size:13px}
+
+/* ─────────────────────────────────────────────
+   ADD-TO-PLAYLIST POPUP
+───────────────────────────────────────────── */
+#atp-popup{
+  position:fixed;bottom:calc(var(--ph) + 10px);right:24px;
+  width:310px;background:var(--bg3);
+  border:1px solid var(--border2);border-radius:var(--rlg);
+  box-shadow:0 24px 56px rgba(0,0,0,.65);z-index:600;
+  opacity:0;transform:translateY(12px) scale(.97);
+  transition:all .22s var(--ease);pointer-events:none;overflow:hidden;
+}
+#atp-popup.open{opacity:1;transform:translateY(0) scale(1);pointer-events:all}
+
+.atp-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 18px 10px;border-bottom:1px solid var(--border);
+  font-family:var(--fw);font-size:14px;font-weight:700;
+}
+.atp-x{font-size:18px;color:var(--text3);transition:color .15s}
+.atp-x:hover{color:var(--text)}
+
+.atp-list{max-height:220px;overflow-y:auto}
+.atp-item{display:flex;align-items:center;gap:11px;padding:11px 18px;cursor:pointer;transition:background .13s}
+.atp-item:hover{background:var(--bg4)}
+.atp-item-art{width:36px;height:36px;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:17px}
+.atp-item-name{font-size:13px;font-weight:600}
+.atp-item-cnt{font-size:11px;color:var(--text3)}
+.atp-item-check{margin-left:auto;color:var(--teal);font-size:16px}
+
+.atp-create-row{
+  display:flex;align-items:center;gap:11px;
+  padding:11px 18px;cursor:pointer;
+  border-top:1px solid var(--border);
+  color:var(--amber);font-weight:600;font-size:13px;
+  transition:background .13s;
+}
+.atp-create-row:hover{background:var(--bg4)}
+
+/* inline create form inside popup */
+.atp-form{padding:14px 18px;border-top:1px solid var(--border);display:none}
+.atp-form.open{display:block}
+.atp-form input{
+  width:100%;background:var(--bg4);border:1px solid var(--border2);
+  border-radius:var(--rsm);padding:9px 12px;font-size:13px;color:var(--text);
+  outline:none;margin-bottom:10px;transition:border-color .2s;
+}
+.atp-form input:focus{border-color:var(--amber)}
+.atp-form-btns{display:flex;gap:8px}
+.atp-form-btns button{flex:1;padding:9px;border-radius:var(--rsm);font-size:12px;font-weight:700;transition:all .15s}
+
+/* ─────────────────────────────────────────────
+   QUEUE PANEL
+───────────────────────────────────────────── */
+#queue-panel{
+  position:fixed;bottom:var(--ph);right:0;width:290px;
+  background:var(--bg2);border:1px solid var(--border);border-bottom:none;
+  border-radius:var(--rlg) var(--rlg) 0 0;
+  max-height:360px;overflow-y:auto;
+  opacity:0;transform:translateY(100%);
+  transition:all .3s var(--ease);pointer-events:none;z-index:490;
+}
+#queue-panel.open{opacity:1;transform:translateY(0);pointer-events:all}
+.qp-head{
+  position:sticky;top:0;background:var(--bg2);z-index:1;
+  padding:14px 18px 10px;font-family:var(--fw);font-size:14px;font-weight:700;
+  border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;
+}
+.qp-x{color:var(--text3);font-size:18px;transition:color .15s}
+.qp-x:hover{color:var(--text)}
+.q-item{display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;transition:background .13s}
+.q-item:hover{background:var(--bg3)}
+.q-item.active{background:rgba(245,166,35,.08)}
+.q-art{width:38px;height:38px;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:17px}
+.q-info{flex:1;min-width:0}
+.q-ep{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.q-pod{font-size:11px;color:var(--text3)}
+.q-dur{font-size:11px;color:var(--text3);flex-shrink:0}
+
+/* ─────────────────────────────────────────────
+   TOAST
+───────────────────────────────────────────── */
+#toast{
+  position:fixed;bottom:calc(var(--ph) + 16px);left:50%;
+  transform:translateX(-50%) translateY(8px);
+  background:var(--bg4);border:1px solid var(--border2);
+  color:var(--text);font-size:13px;padding:9px 20px;
+  border-radius:50px;opacity:0;transition:all .28s var(--ease);
+  z-index:700;pointer-events:none;white-space:nowrap;
+  box-shadow:0 8px 24px rgba(0,0,0,.45);
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ─────────────────────────────────────────────
+   RESPONSIVE
+───────────────────────────────────────────── */
+@media(max-width:960px){
+  :root{--nav-w:0px;--nav-w-collapsed:0px}
+  #sidebar{display:none}
+  body.sb-collapsed #sidebar{display:none}
+  #content{margin-left:0}
+  body.sb-collapsed #content{margin-left:0}
+  #player{left:0}
+  body.sb-collapsed #player{left:0}
+  #queue-panel{width:100%;border-radius:0}
+  #atp-popup{right:8px;width:calc(100vw - 16px)}
+  .p-info{width:140px}
+  .p-vol-row{display:none}
+  .tn-logo{width:auto;padding:0 14px}
+  .tn-logo-wordmark{display:none}
+  .tn-search-pill{min-width:auto}
+  .tn-search-pill span:last-child{display:none}
+  .tn-breadcrumb{display:none}
+}
+@media(max-width:640px){
+  .ci{padding:0 16px}
+  .hero{padding:0}
+  .hero-btns .btn:last-child{display:none}
+  .det-hero{flex-direction:column;align-items:center;text-align:center}
+  .det-art{width:150px;height:150px}
+  .det-desc,.det-actions,.det-stats{margin-left:auto;margin-right:auto}
+  .rp-card{width:260px}
+  .p-atp span:last-child{display:none}
+  .tn-link span:first-child{display:none}
+  .tn-link{padding:0 11px;gap:0}
+  .cat-grid{grid-template-columns:repeat(2,1fr)}
+  .pod-grid,.pod-grid-5{grid-template-columns:repeat(2,1fr);gap:12px}
+}
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════
+     TOP NAVIGATION BAR
+════════════════════════════════════════════ -->
+<header id="topnav">
+  <!-- PodWave Logo -->
+  <div class="tn-logo" onclick="navGo('home')">
+    <!-- Waveform logo mark -->
+    <div class="tn-logo-mark">
+      <svg width="30" height="30" viewBox="0 0 30 30" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#f5a623"/>
+            <stop offset="100%" stop-color="#f04e6e"/>
+          </linearGradient>
+        </defs>
+        <!-- Rounded square background -->
+        <rect width="30" height="30" rx="8" fill="url(#lg1)"/>
+        <!-- Podcast waveform bars (centered) -->
+        <rect x="5"  y="12" width="3" height="6"  rx="1.5" fill="#000" opacity=".85"/>
+        <rect x="10" y="8"  width="3" height="14" rx="1.5" fill="#000" opacity=".85"/>
+        <rect x="15" y="5"  width="3" height="20" rx="1.5" fill="#000" opacity=".85"/>
+        <rect x="20" y="9"  width="3" height="12" rx="1.5" fill="#000" opacity=".85"/>
+        <!-- Microphone dot -->
+        <circle cx="24.5" cy="7.5" r="2.5" fill="#fff" opacity=".9"/>
+      </svg>
+    </div>
+    <!-- Wordmark -->
+    <div class="tn-logo-wordmark">
+      <div class="tn-logo-name">Pod<span>Wave</span></div>
+      <div class="tn-logo-tag">Podcast Streaming</div>
+    </div>
+  </div>
+
+  <!-- history back / forward -->
+  <div class="tn-hist">
+    <button class="tn-hist-btn" id="tn-back" onclick="navBack()" title="Go back" disabled>&#8592;</button>
+    <button class="tn-hist-btn" id="tn-fwd"  onclick="navFwd()"  title="Go forward" disabled>&#8594;</button>
+  </div>
+
+  <!-- primary links -->
+  <nav class="tn-links">
+    <!-- Home -->
+    <button class="tn-link" id="tnl-home" onclick="navGo('home')">
+      <span>🏠</span><span>Home</span>
+    </button>
+
+    <!-- Library (dropdown) -->
+    <div class="tn-lib-wrap" id="tn-lib-wrap">
+      <button class="tn-link" id="tnl-library" onclick="toggleLibDrop()">
+        <span>📚</span><span>Library</span>
+        <span class="tn-lib-caret" id="tn-lib-caret">▾</span>
+      </button>
+      <div class="tn-dropdown" id="tn-dropdown">
+        <div class="tn-dd-item" id="tnd-liked"    onclick="navGo('library','liked');closeLibDrop()">
+          <span class="tn-dd-icon">❤️</span> Favorite Episodes
+        </div>
+        <div class="tn-dd-item" id="tnd-playlists" onclick="navGo('library','playlists');closeLibDrop()">
+          <span class="tn-dd-icon">🎵</span> Playlists
+        </div>
+        <div class="tn-dd-item" id="tnd-followed"  onclick="navGo('library','followed');closeLibDrop()">
+          <span class="tn-dd-icon">📻</span> Followed Podcasts
+        </div>
+      </div>
+    </div>
+
+    <!-- Search -->
+    <button class="tn-link" id="tnl-search" onclick="navGo('search')">
+      <span>🔍</span><span>Search</span>
+    </button>
+  </nav>
+
+  <!-- breadcrumb shows current location -->
+  <div class="tn-breadcrumb" id="tn-bc"></div>
+
+  <!-- quick search pill — opens overlay -->
+  <div class="tn-right">
+    <button class="tn-search-pill" id="tn-sp" onclick="openTnSearch()">
+      <span>🔍</span><span>Search podcasts…</span>
+    </button>
+  </div>
+</header>
+
+<!-- ════════════════════════════════════════════
+     TOPNAV SEARCH OVERLAY
+════════════════════════════════════════════ -->
+<div id="tn-search-overlay">
+  <div class="tns-wrap">
+    <span class="tns-ico">🔍</span>
+    <input id="tn-inp" type="text" placeholder="Search podcasts and episodes…" autocomplete="off" spellcheck="false">
+    <button class="tns-close" onclick="closeTnSearch()">✕</button>
+  </div>
+  <div class="tns-wrap" id="tn-results"></div>
+</div>
+
+<div id="shell">
+
+<!-- Floating reopen button — shows only when sidebar is collapsed -->
+<button id="sb-reopen" onclick="toggleSidebar()" title="Expand sidebar">&#9776;</button>
+
+<!-- ════════════════════════════════════════════
+     SIDEBAR  (collapsible)
+════════════════════════════════════════════ -->
+<nav id="sidebar">
+  <!-- sidebar header row with collapse toggle -->
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 10px 4px;flex-shrink:0">
+    <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--text3);padding:4px 8px">
+      <span class="sb-item-label">Menu</span>
+    </div>
+    <button class="sb-toggle" id="sb-toggle-btn" onclick="toggleSidebar()" title="Collapse sidebar">&#8249;</button>
+  </div>
+  <div class="sb-nav">
+    <button class="sb-item active" id="ni-home"    onclick="navGo('home')">    <span class="sb-icon">🏠</span><span class="sb-item-label"> Home</span></button>
+    <button class="sb-item"        id="ni-search"  onclick="navGo('search')">  <span class="sb-icon">🔍</span><span class="sb-item-label"> Search</span></button>
+    <button class="sb-item"        id="ni-library" onclick="navGo('library')"> <span class="sb-icon">📚</span><span class="sb-item-label"> Library</span></button>
+  </div>
+
+  <div class="sb-divider"></div>
+  <div class="sb-section-lbl">Following</div>
+  <div class="sb-followed" id="sb-followed"></div>
+</nav>
+
+<!-- ════════════════════════════════════════════
+     MAIN CONTENT
+════════════════════════════════════════════ -->
+<main id="content">
+  <div class="ci" id="ci"></div>
+</main>
+</div>
+
+<!-- ════════════════════════════════════════════
+     MINI PLAYER
+════════════════════════════════════════════ -->
+<div id="player">
+  <!-- album art -->
+  <div class="p-cover" id="p-cover" onclick="openCurrentPodcast()">🎙️</div>
+
+  <!-- track info -->
+  <div class="p-info" onclick="openCurrentPodcast()">
+    <div class="p-ep"  id="p-ep">Nothing playing</div>
+    <div class="p-pod" id="p-pod">PodWave</div>
+  </div>
+
+  <!-- heart / favorite button -->
+  <button class="p-heart" id="p-heart" onclick="playerToggleLike()" title="Add to Favorites">&#9825;</button>
+
+  <!-- controls + timeline -->
+  <div class="p-center">
+    <div class="p-controls">
+      <!-- Previous -->
+      <button class="p-ctrl" onclick="playerPrev()" title="Previous">
+        <svg width="18" height="18" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+      </button>
+      <!-- -15s -->
+      <button class="p-ctrl" onclick="playerSeek(-15)" title="-15s">
+        <svg width="17" height="17" viewBox="0 0 24 24"><path d="M11.99 5V1l-5 5 5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6h-2c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/><text x="7" y="16" font-size="7" font-weight="bold" fill="currentColor">15</text></svg>
+      </button>
+      <!-- Play / Pause — SVG swapped by JS -->
+      <button class="p-play" id="p-play" onclick="playerToggle()" aria-label="Play/Pause">
+        <svg id="p-play-svg" width="18" height="18" viewBox="0 0 24 24" fill="#000"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+      <!-- +30s -->
+      <button class="p-ctrl" onclick="playerSeek(30)" title="+30s">
+        <svg width="17" height="17" viewBox="0 0 24 24"><path d="M12 5V1l5 5-5 5V7c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6h2c0 4.42-3.58 8-8 8s-8-3.58-8-8 3.58-8 8-8z"/><text x="7.5" y="16" font-size="6.5" font-weight="bold" fill="currentColor">30</text></svg>
+      </button>
+      <!-- Next -->
+      <button class="p-ctrl" onclick="playerNext()" title="Next">
+        <svg width="18" height="18" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zm2-8.14 5.5 2.14L8 14.14V9.86zM16 6h2v12h-2z"/></svg>
+      </button>
+    </div>
+    <div class="p-timeline">
+      <span class="p-time"   id="p-elapsed">0:00</span>
+      <input class="p-range" id="p-range" type="range" min="0" max="1000" step="1" value="0">
+      <span class="p-time r" id="p-remain">0:00</span>
+    </div>
+  </div>
+
+  <!-- right controls -->
+  <div class="p-right">
+    <button class="p-atp" onclick="toggleAtp()" id="atp-btn">
+      <span>＋</span><span>Add to Playlist</span>
+    </button>
+    <div class="p-vol-row">
+      <span class="p-vol-ico">🔊</span>
+      <input type="range" class="p-vol" id="p-vol" min="0" max="1" step="0.02" value="0.8">
+    </div>
+    <button class="p-ctrl" onclick="toggleQueue()" title="Queue" style="font-size:15px">☰</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     ADD-TO-PLAYLIST POPUP
+════════════════════════════════════════════ -->
+<div id="atp-popup">
+  <div class="atp-head">
+    <span>Add to Playlist</span>
+    <button class="atp-x" onclick="closeAtp()">✕</button>
+  </div>
+  <div  class="atp-list" id="atp-list"></div>
+  <div  class="atp-create-row" onclick="showAtpForm()">➕ Create new playlist</div>
+  <div  class="atp-form" id="atp-form">
+    <input type="text" id="atp-inp" placeholder="Playlist name…" maxlength="48">
+    <div class="atp-form-btns">
+      <button style="background:var(--bg5);color:var(--text2);border:1px solid var(--border)" onclick="hideAtpForm()">Cancel</button>
+      <button style="background:var(--amber);color:#000"                                      onclick="atpCreate()">Create &amp; Add</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     QUEUE PANEL
+════════════════════════════════════════════ -->
+<div id="queue-panel">
+  <div class="qp-head">
+    <span>Up Next</span>
+    <button class="qp-x" onclick="toggleQueue()">✕</button>
+  </div>
+  <div id="queue-list"></div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- REAL AUDIO ELEMENT -->
+<audio id="audio" preload="none"></audio>
+
+<!-- ════════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════════ -->
+<script>
+'use strict';
+
+/* ─────────────────────────────────────────────
+   DATA
+───────────────────────────────────────────── */
+const CATS = [
+  {id:'tech',      name:'Tech & Science',    icon:'💻', col:'#1e88e5', cnt:234},
+  {id:'crime',     name:'True Crime',        icon:'🔍', col:'#e53935', cnt:211},
+  {id:'arts',      name:'Arts & Comedy',     icon:'🎨', col:'#8e24aa', cnt:185},
+  {id:'business',  name:'Business',          icon:'💼', col:'#f5a623', cnt:278},
+  {id:'health',    name:'Health & Fitness',  icon:'🏃', col:'#43a047', cnt:143},
+  {id:'history',   name:'History',           icon:'📜', col:'#6d4c41', cnt:201},
+  {id:'education', name:'Education',         icon:'📚', col:'#00897b', cnt:222},
+  {id:'music',     name:'Music',             icon:'🎵', col:'#e91e63', cnt:167},
+  {id:'news',      name:'News',              icon:'📰', col:'#546e7a', cnt:156},
+  {id:'sport',     name:'Sport',             icon:'⚽', col:'#1b5e20', cnt:134},
+  {id:'society',   name:'Society & Culture', icon:'🌍', col:'#4a148c', cnt:188},
+  {id:'fiction',   name:'Fiction',           icon:'📖', col:'#0277bd', cnt:87},
+];
+
+// Freely-licensed MP3s — real playable audio
+const AU = [
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3',
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3',
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3',
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3',
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-6.mp3',
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-7.mp3',
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3',
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-9.mp3',
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-10.mp3',
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-11.mp3',
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-12.mp3',
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-13.mp3',
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-14.mp3',
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-15.mp3',
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-16.mp3',
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-17.mp3',
+];
+
+const PODS = [
+  {id:'p1',  title:'The Daily Tech Pulse',    author:'Marcus Webb',       cat:'tech',      icon:'💻', col:'#041428', flw:124300, eps:312, rat:4.8, desc:'Your daily dose of tech news, startup stories and the future of digital. Sharp insight, cutting commentary.'},
+  {id:'p2',  title:'Midnight Mysteries',      author:'Sarah Coldwell',    cat:'crime',     icon:'🔍', col:'#1a0808', flw:289100, eps:198, rat:4.9, desc:'Unsolved cases, cold files and the chilling stories behind real crimes.'},
+  {id:'p3',  title:'Laugh Out Loud',          author:'The Comedy Crew',   cat:'arts',      icon:'😂', col:'#1a1200', flw:451200, eps:256, rat:4.7, desc:'Three comedians, zero filters, infinite laughs every week.'},
+  {id:'p4',  title:'Cosmos & Questions',      author:'Dr. Elena Vance',   cat:'tech',      icon:'🌌', col:'#02020c', flw:198400, eps:134, rat:4.9, desc:'Deep dives into astrophysics, quantum mechanics and the greatest mysteries of the universe.'},
+  {id:'p5',  title:'Empire Builders',         author:'Jordan Mills',      cat:'business',  icon:'💼', col:'#1a0e00', flw:334500, eps:421, rat:4.6, desc:'Interviews with founders and CEOs who turned ideas into billion-dollar empires.'},
+  {id:'p6',  title:'Mind & Body Reset',       author:'Dr. Priya Sharma',  cat:'health',    icon:'🧘', col:'#001a10', flw:167800, eps:189, rat:4.8, desc:'Science-backed wellness, mental health and the habits of the world\'s healthiest people.'},
+  {id:'p7',  title:'The History Files',       author:'Prof. Alan Grant',  cat:'history',   icon:'📜', col:'#1a1000', flw:143200, eps:278, rat:4.7, desc:'From ancient civilisations to modern turning points — history brought to vivid life.'},
+  {id:'p8',  title:'Code & Create',           author:'Nina Patel',        cat:'tech',      icon:'👩‍💻', col:'#001a1a', flw:98600,  eps:167, rat:4.5, desc:'Practical coding tips, architecture discussions and career advice from industry experts.'},
+  {id:'p9',  title:'True Stories Untold',     author:'Michael Reeves',    cat:'crime',     icon:'🕵️', col:'#1a0a10', flw:212300, eps:143, rat:4.8, desc:'Every crime leaves a story. Michael uncovers the real people behind the headlines.'},
+  {id:'p10', title:'The Art Hour',            author:'Celeste Moon',      cat:'arts',      icon:'🎨', col:'#0a0a1a', flw:76400,  eps:89,  rat:4.6, desc:'Conversations with artists and creatives pushing the boundaries of expression.'},
+  {id:'p11', title:'Sports Rewind',           author:'Team ReWind',       cat:'sport',     icon:'🏆', col:'#001600', flw:298700, eps:345, rat:4.7, desc:'Greatest moments, biggest games and legendary athletes — analysed and celebrated.'},
+  {id:'p12', title:'Future Forward',          author:'Alex & Jamie',      cat:'education', icon:'🚀', col:'#0a001a', flw:134500, eps:201, rat:4.6, desc:'Exploring emerging trends in education, technology and society.'},
+];
+
+const EPS = [
+  {id:'e1',  pid:'p1',  title:'AI Will Rewrite Every Job by 2030',           desc:'Latest research papers and what they mean for the workforce.',          dur:'48:32', date:'Mar 15', audio:AU[0]},
+  {id:'e2',  pid:'p1',  title:'Apple Vision Pro 2: Worth the Upgrade?',      desc:'Deep hands-on look at the second-generation spatial device.',           dur:'35:18', date:'Mar 12', audio:AU[1]},
+  {id:'e3',  pid:'p1',  title:'The Quantum Internet Is Coming',               desc:'IBM and Google race toward a quantum-secured internet.',                dur:'52:44', date:'Mar 9',  audio:AU[2]},
+  {id:'e4',  pid:'p1',  title:'Startup Autopsy: Why 90% Fail',               desc:'Post-mortems of 5 famous startup failures every founder must hear.',    dur:'41:07', date:'Mar 5',  audio:AU[3]},
+  {id:'e5',  pid:'p2',  title:'The Vanishing of Case 44',                    desc:'A cold case from 1987 cracked by a DNA database breakthrough.',         dur:'61:15', date:'Mar 14', audio:AU[4]},
+  {id:'e6',  pid:'p2',  title:'Inside the Mind of a Con Artist',             desc:'Profiling one of history\'s most charming fraudsters.',                 dur:'54:30', date:'Mar 7',  audio:AU[5]},
+  {id:'e7',  pid:'p2',  title:'The Perfect Alibi',                           desc:'When evidence points to everyone but the guilty party.',                dur:'47:22', date:'Feb 28', audio:AU[6]},
+  {id:'e8',  pid:'p3',  title:'We Tried Every Viral Food Trend',             desc:'Raw egg coffee, black garlic ice cream — reviewed live.',              dur:'58:44', date:'Mar 16', audio:AU[7]},
+  {id:'e9',  pid:'p3',  title:'100 Impressions: Celebrity Special',          desc:'100 celebrity impressions in one hour. Pure chaos.',                   dur:'63:12', date:'Mar 10', audio:AU[8]},
+  {id:'e10', pid:'p4',  title:'Does Time Actually Exist?',                   desc:'Dr. Vance tackles one of physics\' most profound questions.',           dur:'67:48', date:'Mar 13', audio:AU[9]},
+  {id:'e11', pid:'p4',  title:'Life on Europa: New Evidence',                desc:'NASA data suggests Jupiter\'s moon may harbour microbial life.',        dur:'55:20', date:'Mar 6',  audio:AU[10]},
+  {id:'e12', pid:'p5',  title:'How Rihanna Built a Billion-Dollar Empire',   desc:'The untold business story behind Fenty Beauty and Savage X.',          dur:'44:55', date:'Mar 11', audio:AU[11]},
+  {id:'e13', pid:'p5',  title:'Negotiation Secrets from Harvard',            desc:'Tactics elite negotiators use and how you can learn them.',             dur:'38:30', date:'Mar 4',  audio:AU[12]},
+  {id:'e14', pid:'p6',  title:'The Science of Deep Sleep',                   desc:'Why 8 hours isn\'t enough and the research-backed hacks to fix it.',   dur:'42:17', date:'Mar 15', audio:AU[13]},
+  {id:'e15', pid:'p6',  title:'Gut Health: The Second Brain',                desc:'Gut microbiome linked to anxiety, depression and cognitive performance.',dur:'50:33', date:'Mar 8',  audio:AU[14]},
+  {id:'e16', pid:'p7',  title:'The Lost Library of Alexandria',              desc:'Was the legendary library ever truly burned?',                         dur:'59:41', date:'Mar 10', audio:AU[15]},
+  {id:'e17', pid:'p7',  title:"Napoleon's Final Days",                       desc:'Power, betrayal and the emperor\'s last words on Saint Helena.',       dur:'53:09', date:'Mar 3',  audio:AU[16]},
+  {id:'e18', pid:'p8',  title:'Building Scalable APIs in 2026',              desc:'GraphQL vs REST vs tRPC in production — real benchmarks.',             dur:'46:00', date:'Mar 14', audio:AU[0]},
+  {id:'e19', pid:'p8',  title:'The Senior Engineer Mindset',                 desc:'What separates great developers? Insights from 500+ interviews.',      dur:'39:45', date:'Mar 7',  audio:AU[1]},
+  {id:'e20', pid:'p9',  title:'The Heiress and the Forger',                  desc:'A $14M painting, a family secret and a forger who almost got away.',   dur:'56:18', date:'Mar 12', audio:AU[2]},
+  {id:'e21', pid:'p10', title:'When Graffiti Became Fine Art',               desc:'Street artists who crossed from walls to white cubes.',                dur:'43:55', date:'Mar 9',  audio:AU[3]},
+  {id:'e22', pid:'p11', title:'The Greatest Comeback Ever',                  desc:'Every sport has one comeback that defied all logic.',                  dur:'51:40', date:'Mar 16', audio:AU[4]},
+  {id:'e23', pid:'p12', title:'The Classroom of 2030',                       desc:'AI tutors, VR immersion, personalised curricula — what\'s next.',     dur:'47:22', date:'Mar 11', audio:AU[5]},
+];
+
+/* ─────────────────────────────────────────────
+   STATE
+───────────────────────────────────────────── */
+const S = {
+  page:       'home',
+  podId:      null,
+  catId:      null,
+  plId:       null,
+  libTab:     'liked',
+  searchQ:    '',
+  // player
+  queue:      [],
+  qi:         -1,
+  qOpen:      false,
+  atpOpen:    false,
+  // user data
+  followed:   new Set(['p2','p5']),
+  liked:      new Set(['e5','e12','e14','e22']),
+  // recently played: max 5, newest first
+  recent:     ['e8','e1','e14','e5','e22'],
+  rpIdx:      0,   // current scroll index for arrows
+  // playlists
+  playlists: [
+    {id:'pl1', name:'Morning Motivation',  icon:'☀️', col:'#1a1200', eps:['e12','e13','e14','e23']},
+    {id:'pl2', name:'Late Night Mysteries', icon:'🌙', col:'#0a0a1a', eps:['e5','e6','e7','e20']},
+    {id:'pl3', name:'Science Deep Dives',   icon:'🔬', col:'#000e1a', eps:['e10','e11','e3','e18']},
+  ],
+};
+
+/* ─────────────────────────────────────────────
+   AUDIO ENGINE  — HTML5 Audio + native range slider
+   No custom drag logic. The <input type=range>
+   handles dragging natively, glitch-free.
+───────────────────────────────────────────── */
+const aud    = document.getElementById('audio');
+const pRange = document.getElementById('p-range');
+let seeking  = false;   // true while user drags range
+
+/* live progress from audio */
+aud.addEventListener('timeupdate', () => { if (!seeking) syncProgress(); });
+aud.addEventListener('loadedmetadata', ()  => syncProgress());
+aud.addEventListener('ended',          ()  => { setPlayIcon(false); playerNext(); });
+aud.addEventListener('error',          ()  => { toast('Could not load audio'); setTimeout(playerNext, 1500); });
+/* keep icon in sync with actual audio state */
+aud.addEventListener('play',  () => setPlayIcon(true));
+aud.addEventListener('pause', () => setPlayIcon(false));
+
+/* range input — fires continuously while dragging */
+pRange.addEventListener('mousedown',  () => { seeking = true; });
+pRange.addEventListener('touchstart', () => { seeking = true; }, {passive:true});
+pRange.addEventListener('input', () => {
+  const pct = pRange.value / 1000;
+  setRangePct(pct);
+  document.getElementById('p-elapsed').textContent = fmtT(Math.floor(pct * (aud.duration||0)));
+  document.getElementById('p-remain').textContent  = '-' + fmtT(Math.floor((1-pct) * (aud.duration||0)));
+});
+/* commit seek when user releases */
+pRange.addEventListener('change', () => {
+  if (isFinite(aud.duration)) aud.currentTime = (pRange.value / 1000) * aud.duration;
+  seeking = false;
+  syncProgress();
+});
+pRange.addEventListener('mouseup',  () => { seeking = false; });
+pRange.addEventListener('touchend', () => { seeking = false; });
+
+function syncProgress() {
+  const dur = isFinite(aud.duration) ? aud.duration : 0;
+  const cur = aud.currentTime;
+  const pct = dur > 0 ? cur / dur : 0;
+  if (!seeking) {
+    pRange.value = Math.round(pct * 1000);
+    setRangePct(pct);
+  }
+  document.getElementById('p-elapsed').textContent = fmtT(Math.floor(cur));
+  document.getElementById('p-remain').textContent  = '-' + fmtT(Math.floor(dur - cur));
+}
+
+function setRangePct(pct) {
+  pRange.style.setProperty('--pct', (pct * 100).toFixed(2) + '%');
+}
+
+/* volume knob */
+document.getElementById('p-vol').addEventListener('input', e => { aud.volume = e.target.value; });
+aud.volume = 0.8;
+
+/* ─────────────────────────────────────────────
+   PLAYBACK CONTROLS
+───────────────────────────────────────────── */
+function playEp(epId) {
+  const ep  = EPS.find(e => e.id === epId);
+  if (!ep) return;
+  const podEps = EPS.filter(e => e.pid === ep.pid);
+  S.queue = podEps;
+  S.qi    = podEps.findIndex(e => e.id === epId);
+  addRecent(epId);
+  startPlay();
+}
+
+function playPod(podId) {
+  const eps = EPS.filter(e => e.pid === podId);
+  if (!eps.length) { toast('No episodes available'); return; }
+  S.queue = eps; S.qi = 0;
+  addRecent(eps[0].id);
+  startPlay();
+}
+
+function playPlaylist(plId) {
+  const pl = S.playlists.find(p => p.id === plId);
+  if (!pl || !pl.eps.length) { toast('Playlist is empty'); return; }
+  S.queue = pl.eps.map(id => EPS.find(e => e.id === id)).filter(Boolean);
+  S.qi = 0;
+  startPlay();
+}
+
+function startPlay() {
+  const ep  = S.queue[S.qi];
+  const pod = PODS.find(p => p.id === ep.pid);
+  if (!ep) return;
+  // reset slider immediately
+  pRange.value = 0;
+  setRangePct(0);
+  document.getElementById('p-elapsed').textContent = '0:00';
+  document.getElementById('p-remain').textContent  = '0:00';
+  // load + play
+  aud.src = ep.audio;
+  aud.load();
+  aud.play().catch(()=>{});
+  // update player UI
+  document.getElementById('p-ep').textContent  = ep.title;
+  document.getElementById('p-pod').textContent = pod ? pod.title : '';
+  const cv = document.getElementById('p-cover');
+  cv.textContent = pod ? pod.icon : '🎙️';
+  cv.style.background = pod ? `linear-gradient(135deg,${pod.col},#111)` : '';
+  document.getElementById('player').classList.add('up');
+  setPlayIcon(true);
+  buildQueueList();
+  // re-render current page in-place (don't push history for playback)
+  render();
+  updatePlayerHeart();
+  toast('▶ ' + ep.title);
+}
+
+/* SVG path data for play / pause icons */
+const SVG_PLAY  = '<path d="M8 5v14l11-7z"/>';
+const SVG_PAUSE = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
+function setPlayIcon(playing) {
+  const svg = document.getElementById('p-play-svg');
+  if (svg) svg.innerHTML = playing ? SVG_PAUSE : SVG_PLAY;
+}
+
+function playerToggle() {
+  if (!S.queue.length) return;
+  if (aud.paused) { aud.play(); setPlayIcon(true); }
+  else            { aud.pause(); setPlayIcon(false); }
+}
+
+function playerSeek(secs) {
+  if (!isFinite(aud.duration)) return;
+  aud.currentTime = Math.max(0, Math.min(aud.duration, aud.currentTime + secs));
+  syncProgress();
+}
+
+function playerNext() {
+  if (S.qi < S.queue.length - 1) { S.qi++; startPlay(); }
+  else toast('End of queue');
+}
+
+function playerPrev() {
+  if (aud.currentTime > 4) { aud.currentTime = 0; syncProgress(); }
+  else if (S.qi > 0) { S.qi--; startPlay(); }
+}
+
+function openCurrentPodcast() {
+  const ep = S.queue[S.qi];
+  if (ep) navGo('podcast', ep.pid);
+}
+
+/* ─────────────────────────────────────────────
+   RECENTLY PLAYED  — max 5, newest first
+───────────────────────────────────────────── */
+function addRecent(epId) {
+  S.recent = [epId, ...S.recent.filter(id => id !== epId)].slice(0, 5);
+  S.rpIdx  = 0; // reset scroll when a new track is added
+}
+
+const CARD_W = 266; // 252px card + 14px gap
+
+function rpScroll(dir) {
+  const max = Math.max(0, S.recent.slice(0,5).length - 1);
+  S.rpIdx = Math.max(0, Math.min(max, S.rpIdx + dir));
+  const track = document.getElementById('rp-track');
+  if (track) track.style.transform = `translateX(-${S.rpIdx * CARD_W}px)`;
+  updateRpArrows();
+}
+
+function updateRpArrows() {
+  const l = document.getElementById('rp-left');
+  const r = document.getElementById('rp-right');
+  if (!l||!r) return;
+  l.disabled = S.rpIdx <= 0;
+  r.disabled = S.rpIdx >= S.recent.slice(0,5).length - 1;
+}
+
+/* ─────────────────────────────────────────────
+   ADD-TO-PLAYLIST (mini player popup)
+───────────────────────────────────────────── */
+function toggleAtp() {
+  S.atpOpen = !S.atpOpen;
+  document.getElementById('atp-popup').classList.toggle('open', S.atpOpen);
+  if (S.atpOpen) renderAtpList();
+}
+function closeAtp() {
+  S.atpOpen = false;
+  document.getElementById('atp-popup').classList.remove('open');
+  hideAtpForm();
+}
+function renderAtpList() {
+  const ep = S.queue[S.qi];
+  const el = document.getElementById('atp-list');
+  if (!S.playlists.length) {
+    el.innerHTML = '<div style="padding:14px 18px;font-size:13px;color:var(--text3)">No playlists yet — create one below.</div>';
+    return;
+  }
+  el.innerHTML = S.playlists.map(pl => {
+    const has = ep && pl.eps.includes(ep.id);
+    return `<div class="atp-item" onclick="addToPlaylist('${pl.id}')">
+      <div class="atp-item-art" style="background:linear-gradient(135deg,${pl.col},#111)">${pl.icon}</div>
+      <div>
+        <div class="atp-item-name">${esc(pl.name)}</div>
+        <div class="atp-item-cnt">${pl.eps.length} episode${pl.eps.length!==1?'s':''}</div>
+      </div>
+      ${has ? '<span class="atp-item-check">✓</span>' : ''}
+    </div>`;
+  }).join('');
+}
+function addToPlaylist(plId) {
+  const ep = S.queue[S.qi];
+  if (!ep) { toast('Nothing playing'); return; }
+  const pl = S.playlists.find(p => p.id === plId);
+  if (!pl) return;
+  if (pl.eps.includes(ep.id)) { toast('Already in "' + pl.name + '"'); return; }
+  pl.eps.push(ep.id);
+  toast('Added to "' + pl.name + '"');
+  closeAtp();
+}
+function showAtpForm() {
+  document.getElementById('atp-form').classList.add('open');
+  document.getElementById('atp-inp').focus();
+}
+function hideAtpForm() {
+  document.getElementById('atp-form').classList.remove('open');
+  document.getElementById('atp-inp').value = '';
+}
+function atpCreate() {
+  const name = document.getElementById('atp-inp').value.trim();
+  if (!name) { toast('Enter a playlist name'); return; }
+  const ep      = S.queue[S.qi];
+  const icons   = ['🎵','⚡','🌟','🎯','🔥','💎','🎸'];
+  const cols    = ['#1a0a00','#001a10','#0a001a','#1a0010','#001a1a'];
+  const newPl   = {
+    id:   'pl' + Date.now(),
+    name,
+    icon: icons[Math.floor(Math.random()*icons.length)],
+    col:  cols[Math.floor(Math.random()*cols.length)],
+    eps:  ep ? [ep.id] : [],
+  };
+  S.playlists.push(newPl);
+  toast(ep ? `"${name}" created & added!` : `"${name}" created!`);
+  closeAtp();
+  if (S.page === 'library') render();
+}
+
+/* ─────────────────────────────────────────────
+   FOLLOW / LIKE
+───────────────────────────────────────────── */
+function toggleFollow(podId) {
+  S.followed.has(podId) ? S.followed.delete(podId) : S.followed.add(podId);
+  toast(S.followed.has(podId) ? '✓ Following' : 'Unfollowed');
+  render();
+}
+function toggleLike(epId) {
+  S.liked.has(epId) ? S.liked.delete(epId) : S.liked.add(epId);
+  toast(S.liked.has(epId) ? '❤️ Liked' : 'Removed from Liked');
+  updatePlayerHeart();
+  render();
+}
+
+/* ── Player heart — favorite the currently playing episode ── */
+function playerToggleLike() {
+  const ep = S.queue[S.qi];
+  if (!ep) { toast('Nothing playing'); return; }
+  toggleLike(ep.id);
+}
+function updatePlayerHeart() {
+  const btn = document.getElementById('p-heart');
+  if (!btn) return;
+  const ep = S.queue[S.qi];
+  if (!ep) { btn.innerHTML = '&#9825;'; btn.classList.remove('liked'); return; }
+  const liked = S.liked.has(ep.id);
+  btn.innerHTML = liked ? '&#9829;' : '&#9825;';
+  btn.classList.toggle('liked', liked);
+  btn.title = liked ? 'Remove from Favorites' : 'Add to Favorites';
+}
+
+/* ── Sidebar collapse / expand ── */
+function toggleSidebar() {
+  document.body.classList.toggle('sb-collapsed');
+  const btn = document.getElementById('sb-toggle-btn');
+  const collapsed = document.body.classList.contains('sb-collapsed');
+  if (btn) btn.textContent = collapsed ? '›' : '‹';
+  // update topnav logo width via class
+  updateTopNavActive();
+}
+
+/* ─────────────────────────────────────────────
+   QUEUE PANEL
+───────────────────────────────────────────── */
+function toggleQueue() {
+  S.qOpen = !S.qOpen;
+  document.getElementById('queue-panel').classList.toggle('open', S.qOpen);
+  if (S.qOpen) buildQueueList();
+}
+function buildQueueList() {
+  const el = document.getElementById('queue-list');
+  if (!el) return;
+  if (!S.queue.length) { el.innerHTML='<div class="empty" style="padding:28px"><p>Queue is empty</p></div>'; return; }
+  el.innerHTML = S.queue.map((e,i) => {
+    const p = PODS.find(x => x.id===e.pid);
+    return `<div class="q-item ${i===S.qi?'active':''}" onclick="S.qi=${i};startPlay()">
+      <div class="q-art" style="background:linear-gradient(135deg,${p.col},#111)">${p.icon}</div>
+      <div class="q-info"><div class="q-ep">${e.title}</div><div class="q-pod">${p.title}</div></div>
+      <span class="q-dur">${e.dur}</span>
+    </div>`;
+  }).join('');
+}
+
+/* ─────────────────────────────────────────────
+   NAVIGATION — history-aware with back/forward
+───────────────────────────────────────────── */
+
+// Page history stack
+const H = {
+  stack:   [],   // array of {page, podId, catId, plId, libTab} snapshots
+  cursor:  -1,   // index of current state in stack
+};
+
+// Capture current page state as a snapshot
+function snapshot() {
+  return { page:S.page, podId:S.podId, catId:S.catId, plId:S.plId, libTab:S.libTab };
+}
+
+// Restore a snapshot into S
+function applySnapshot(snap) {
+  S.page   = snap.page;
+  S.podId  = snap.podId;
+  S.catId  = snap.catId;
+  S.plId   = snap.plId;
+  S.libTab = snap.libTab;
+}
+
+// Main navigation entry point (replaces old nav())
+function navGo(page, extra) {
+  S.page = page;
+  if (page==='podcast')    S.podId  = extra;
+  if (page==='cat-detail') S.catId  = extra;
+  if (page==='playlist')   S.plId   = extra;
+  if (page==='library' && extra)    S.libTab = extra;
+
+  // Push to history (truncate forward stack)
+  H.stack = H.stack.slice(0, H.cursor + 1);
+  H.stack.push(snapshot());
+  H.cursor = H.stack.length - 1;
+
+  _applyNav();
+}
+
+// Alias so old nav() calls still work during transition
+function nav(page, extra) { navGo(page, extra); }
+
+// Go back in history
+function navBack() {
+  if (H.cursor <= 0) return;
+  H.cursor--;
+  applySnapshot(H.stack[H.cursor]);
+  _applyNav(true);
+}
+
+// Go forward in history
+function navFwd() {
+  if (H.cursor >= H.stack.length - 1) return;
+  H.cursor++;
+  applySnapshot(H.stack[H.cursor]);
+  _applyNav(true);
+}
+
+// Internal — applies current S.page to DOM + re-renders
+function _applyNav(isHistoryTraversal) {
+  // update sidebar active state
+  document.querySelectorAll('.sb-item').forEach(el => el.classList.remove('active'));
+  const sbMap = {
+    home:'ni-home', search:'ni-search', categories:'ni-search',
+    'cat-detail':'ni-search', library:'ni-library', playlist:'ni-library', podcast:'ni-home',
+  };
+  const ni = document.getElementById(sbMap[S.page]||'ni-home');
+  if (ni) ni.classList.add('active');
+
+  // update topnav active state
+  updateTopNavActive();
+  updateHistoryButtons();
+  updateBreadcrumb();
+
+  render();
+  window.scrollTo({top:0, behavior:'smooth'});
+  if (S.qOpen)   toggleQueue();
+  if (S.atpOpen) closeAtp();
+}
+
+/* ── Topnav active link highlighting ── */
+function updateTopNavActive() {
+  // clear all
+  document.querySelectorAll('.tn-link').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tn-dd-item').forEach(el => el.classList.remove('active'));
+
+  const page = S.page;
+  if (page==='home') {
+    document.getElementById('tnl-home')?.classList.add('active');
+  } else if (page==='search' || page==='cat-detail' || page==='categories') {
+    document.getElementById('tnl-search')?.classList.add('active');
+  } else if (page==='library' || page==='playlist') {
+    document.getElementById('tnl-library')?.classList.add('active');
+    // Also highlight the specific library tab
+    const tabMap = { liked:'tnd-liked', playlists:'tnd-playlists', followed:'tnd-followed' };
+    const ddItem = tabMap[S.libTab];
+    if (ddItem) document.getElementById(ddItem)?.classList.add('active');
+  }
+}
+
+/* ── Back / Forward button disabled state ── */
+function updateHistoryButtons() {
+  const back = document.getElementById('tn-back');
+  const fwd  = document.getElementById('tn-fwd');
+  if (back) back.disabled = H.cursor <= 0;
+  if (fwd)  fwd.disabled  = H.cursor >= H.stack.length - 1;
+}
+
+/* ── Library dropdown toggle ── */
+let libDropOpen = false;
+function toggleLibDrop() {
+  libDropOpen = !libDropOpen;
+  document.getElementById('tn-lib-wrap').classList.toggle('open', libDropOpen);
+}
+function closeLibDrop() {
+  libDropOpen = false;
+  document.getElementById('tn-lib-wrap').classList.remove('open');
+}
+// Close dropdown on outside click
+document.addEventListener('click', e => {
+  if (libDropOpen && !e.target.closest('#tn-lib-wrap')) closeLibDrop();
+});
+
+/* ── Breadcrumb updater ── */
+function updateBreadcrumb() {
+  const bc = document.getElementById('tn-bc');
+  if (!bc) return;
+
+  const pageLabels = {
+    home:        { icon:'🏠', label:'Home' },
+    search:      { icon:'🔍', label:'Search' },
+    categories:  { icon:'🗂️', label:'Categories' },
+    'cat-detail':{ icon:'🗂️', label:'Categories' },
+    library:     { icon:'📚', label:'Library' },
+    playlist:    { icon:'🎵', label:'Library' },
+    podcast:     { icon:'🎙️', label:'Podcast' },
+  };
+
+  const base = pageLabels[S.page] || { icon:'📄', label:S.page };
+  let crumbs = [];
+
+  if (S.page === 'home') {
+    crumbs = [`<span class="tn-bc-cur">Home</span>`];
+  } else if (S.page === 'search') {
+    crumbs = [`<span onclick="navGo('home')">Home</span>`,`<span class="tn-bc-sep">›</span>`,`<span class="tn-bc-cur">Search</span>`];
+  } else if (S.page === 'categories') {
+    crumbs = [`<span onclick="navGo('home')">Home</span>`,`<span class="tn-bc-sep">›</span>`,`<span class="tn-bc-cur">Categories</span>`];
+  } else if (S.page === 'cat-detail') {
+    const cat = CATS.find(c=>c.id===S.catId);
+    crumbs = [`<span onclick="navGo('home')">Home</span>`,`<span class="tn-bc-sep">›</span>`,`<span onclick="navGo('categories')">Categories</span>`,`<span class="tn-bc-sep">›</span>`,`<span class="tn-bc-cur">${cat?cat.name:'Category'}</span>`];
+  } else if (S.page === 'library') {
+    const tabLabel = {liked:'Favorite Episodes', playlists:'Playlists', followed:'Following'};
+    crumbs = [`<span onclick="navGo('home')">Home</span>`,`<span class="tn-bc-sep">›</span>`,`<span class="tn-bc-cur">${tabLabel[S.libTab]||'Library'}</span>`];
+  } else if (S.page === 'playlist') {
+    const pl = S.playlists.find(p=>p.id===S.plId);
+    crumbs = [`<span onclick="navGo('library','playlists')">Library</span>`,`<span class="tn-bc-sep">›</span>`,`<span onclick="navGo('library','playlists')">Playlists</span>`,`<span class="tn-bc-sep">›</span>`,`<span class="tn-bc-cur">${pl?esc(pl.name):'Playlist'}</span>`];
+  } else if (S.page === 'podcast') {
+    const pod = PODS.find(p=>p.id===S.podId);
+    crumbs = [`<span onclick="navGo('home')">Home</span>`,`<span class="tn-bc-sep">›</span>`,`<span class="tn-bc-cur">${pod?pod.title:'Podcast'}</span>`];
+  }
+
+  bc.innerHTML = crumbs.join(' ');
+}
+
+/* ─────────────────────────────────────────────
+   TOPNAV SEARCH OVERLAY
+───────────────────────────────────────────── */
+let tnSearchOpen = false;
+
+function openTnSearch() {
+  tnSearchOpen = true;
+  const overlay = document.getElementById('tn-search-overlay');
+  overlay.classList.add('open');
+  setTimeout(() => {
+    const inp = document.getElementById('tn-inp');
+    if (inp) { inp.value = ''; inp.focus(); }
+    document.getElementById('tn-results').innerHTML = renderTnSearchResults('');
+  }, 50);
+}
+
+function closeTnSearch() {
+  tnSearchOpen = false;
+  document.getElementById('tn-search-overlay').classList.remove('open');
+  document.getElementById('tn-inp').value = '';
+  document.getElementById('tn-results').innerHTML = '';
+}
+
+// Close overlay on outside click
+document.addEventListener('click', e => {
+  if (tnSearchOpen && !e.target.closest('#tn-search-overlay') && !e.target.closest('#tn-sp')) {
+    closeTnSearch();
+  }
+});
+
+function bindTnSearch() {
+  const inp = document.getElementById('tn-inp');
+  if (!inp || inp._tnBound) return;
+  inp._tnBound = true;
+  inp.addEventListener('input', debounce(() => {
+    const q = inp.value.trim();
+    document.getElementById('tn-results').innerHTML = renderTnSearchResults(q);
+  }, 120));
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeTnSearch();
+    if (e.key === 'Enter' && inp.value.trim()) {
+      S.searchQ = inp.value.trim();
+      closeTnSearch();
+      navGo('search');
+    }
+  });
+}
+
+function renderTnSearchResults(q) {
+  if (!q) {
+    return `<div class="tns-sec-lbl">🔥 Trending Topics</div>
+    <div class="trend-list" style="margin-top:6px">
+      ${TRENDING_TOPICS.slice(0,6).map((t, i) => {
+        const rankClass = i===0?'top1':i===1?'top2':i===2?'top3':'';
+        return `<div class="trend-item ${rankClass}" onclick="S.searchQ='${t.q}';closeTnSearch();navGo('search')">
+          <div class="trend-rank">${i+1}</div>
+          <div class="trend-name">${t.label}</div>
+          <div class="trend-bar"><div class="trend-bar-fill" style="width:${t.bar}%"></div></div>
+          <div class="trend-meta">${t.hits}</div>
+        </div>`;
+      }).join('')}
+    </div>`;
+  }
+  const lq = q.toLowerCase();
+  const ph = PODS.filter(p => p.title.toLowerCase().includes(lq) || p.author.toLowerCase().includes(lq)).slice(0, 4);
+  const eh = EPS.filter(e => e.title.toLowerCase().includes(lq)).slice(0, 4);
+  if (!ph.length && !eh.length)
+    return `<div class="tns-empty">No results for "<strong>${esc(q)}</strong>"</div>`;
+  let h = '';
+  if (ph.length) {
+    h += `<div class="tns-sec-lbl">Podcasts</div>`;
+    h += ph.map(p => `<div class="tns-item" onclick="closeTnSearch();navGo('podcast','${p.id}')">
+      <div class="tns-art" style="background:linear-gradient(135deg,${p.col},#111)">${p.icon}</div>
+      <div class="tns-info"><div class="tns-name">${highlight(p.title, q)}</div><div class="tns-sub">${p.author}</div></div>
+      <span class="tns-tag">Podcast</span></div>`).join('');
+  }
+  if (eh.length) {
+    h += `<div class="tns-sec-lbl">Episodes</div>`;
+    h += eh.map(e => {
+      const p = PODS.find(x => x.id === e.pid);
+      return `<div class="tns-item" onclick="closeTnSearch();playEp('${e.id}')">
+        <div class="tns-art" style="background:linear-gradient(135deg,${p.col},#111)">${p.icon}</div>
+        <div class="tns-info"><div class="tns-name">${highlight(e.title, q)}</div><div class="tns-sub">${p.title} · ${e.dur}</div></div>
+        <span class="tns-tag">Episode</span></div>`;
+    }).join('');
+  }
+  return h;
+}
+
+/* ─────────────────────────────────────────────
+   RENDER ROUTER
+───────────────────────────────────────────── */
+function render() {
+  const ci = document.getElementById('ci');
+  const pages = {
+    home:        renderHome,
+    search:      renderSearch,
+    categories:  renderCategories,
+    'cat-detail':renderCatDetail,
+    library:     renderLibrary,
+    podcast:     renderPodcast,
+    playlist:    renderPlaylistDetail,
+  };
+  ci.innerHTML = `<div class="page">${(pages[S.page]||renderHome)()}</div>`;
+  renderSbFollowed();
+  updateTopNavActive();
+  updateHistoryButtons();
+  updateBreadcrumb();
+  updatePlayerHeart();
+  if (S.page==='search') bindSearch();
+  if (S.page==='home')   { setTimeout(updateRpArrows, 60); }
+  // bind topnav search (once)
+  setTimeout(bindTnSearch, 100);
+}
+
+function renderSbFollowed() {
+  const el = document.getElementById('sb-followed');
+  const pods = PODS.filter(p => S.followed.has(p.id));
+  if (!pods.length) {
+    el.innerHTML = '<div style="padding:8px 12px;font-size:11px;color:var(--text3)">Follow a podcast to pin it here</div>';
+    return;
+  }
+  el.innerHTML = pods.map(p => `
+    <div class="sb-fp" onclick="navGo('podcast','${p.id}')">
+      <div class="sb-fp-art" style="background:linear-gradient(135deg,${p.col},#111)">${p.icon}</div>
+      <div class="sb-fp-info">
+        <div class="sb-fp-title">${p.title}</div>
+        <div class="sb-fp-eps">${fmtN(p.eps)} episodes</div>
+      </div>
+    </div>`).join('');
+}
+
+/* ─────────────────────────────────────────────
+   HOME PAGE
+───────────────────────────────────────────── */
+function renderHome() {
+  const recEps   = S.recent.slice(0,5).map(id => EPS.find(e=>e.id===id)).filter(Boolean);
+  const followed = PODS.filter(p => S.followed.has(p.id));
+  const trending = [...PODS].sort((a,b)=>b.flw-a.flw).slice(0,10);
+  const recs     = PODS.filter((_,i)=>i>=4&&i<10);
+
+  return `
+  <div class="hero">
+    <div class="ci" style="padding-top:48px;padding-bottom:40px">
+      <div class="hero-badge"><span class="hero-dot"></span>50,000+ podcasts streaming</div>
+      <h1>Your Sound.<br><em>Your World.</em></h1>
+      <p>Stream, discover and follow podcasts that matter to you — beautifully designed for the serious listener.</p>
+      <div class="hero-btns">
+        <button class="btn btn-amber" onclick="navGo('search')">🔍 Find Podcasts</button>
+        <button class="btn btn-ghost" onclick="navGo('search')">
+          <svg viewBox="0 0 24 24" width="13" height="13" style="fill:currentColor;flex-shrink:0"><path d="M3 3h7v7H3zm0 11h7v7H3zm11-11h7v7h-7zm0 11h7v7h-7z"/></svg>
+          Browse Categories
+        </button>
+      </div>
+    </div>
+  </div>
+
+  ${recEps.length ? `
+  <div class="section">
+    <div class="sec-hd">
+      <div class="sec-title">
+        <span class="sec-icon" style="color:var(--amber)">
+          <svg viewBox="0 0 24 24" width="16" height="16"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67V7z"/></svg>
+        </span>
+        Recently Played
+      </div>
+    </div>
+    <div class="rp-outer">
+      <button class="rp-arrow left"  id="rp-left"  onclick="rpScroll(-1)">&#8249;</button>
+      <div class="rp-viewport">
+        <div class="rp-track" id="rp-track">
+          ${recEps.map(e => rpCard(e)).join('')}
+        </div>
+      </div>
+      <button class="rp-arrow right" id="rp-right" onclick="rpScroll(1)">&#8250;</button>
+    </div>
+  </div>` : ''}
+
+  ${followed.length ? `
+  <div class="section">
+    <div class="sec-hd">
+      <div class="sec-title">
+        <span class="sec-icon" style="color:var(--rose)">
+          <svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+        </span>
+        Followed Podcasts
+      </div>
+      <button class="see-all" onclick="navGo('library','followed')">See all →</button>
+    </div>
+    <div class="pod-grid">
+      ${followed.map(p => podCard(p, false)).join('')}
+    </div>
+  </div>` : ''}
+
+  <div class="section">
+    <div class="sec-hd">
+      <div class="sec-title">
+        <span class="sec-icon" style="color:#f04e6e">
+          <svg viewBox="0 0 24 24" width="16" height="16"><path d="M13.5 0.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5 0.67zM11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8z"/></svg>
+        </span>
+        Trending Podcasts
+      </div>
+      <button class="see-all" onclick="navGo('search');setTimeout(()=>scrollToTrending(),100)">Explore →</button>
+    </div>
+    <div class="pod-grid">
+      ${trending.map((p,i) => podCard(p, i<3)).join('')}
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="sec-hd">
+      <div class="sec-title">
+        <span class="sec-icon" style="color:var(--amber)">
+          <svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+        </span>
+        Recommended For You
+      </div>
+    </div>
+    <div class="pod-grid">
+      ${recs.map(p => podCard(p, false)).join('')}
+    </div>
+  </div>
+
+  <div class="section" style="padding-bottom:48px">
+    <div class="sec-hd">
+      <div class="sec-title">
+        <span class="sec-icon" style="color:var(--teal)">
+          <svg viewBox="0 0 24 24" width="16" height="16"><path d="M3 3h7v7H3zm0 11h7v7H3zm11-11h7v7h-7zm0 11h7v7h-7z"/></svg>
+        </span>
+        Browse Categories
+      </div>
+      <button class="see-all" onclick="navGo('categories')">All →</button>
+    </div>
+    <div class="cat-grid">
+      ${CATS.slice(0,8).map(c => catCard(c)).join('')}
+    </div>
+  </div>`;
+}
+
+/* ─────────────────────────────────────────────
+   SEARCH PAGE  +  AUTOCOMPLETE
+───────────────────────────────────────────── */
+function renderSearch() {
+  return `
+  <div class="search-hero">
+    <div class="pg-title">Search &amp; Browse</div>
+    <div class="search-wrap">
+      <span class="search-ico">🔍</span>
+      <input id="main-search" type="text" placeholder="Podcasts, episodes, creators…"
+             value="${esc(S.searchQ)}" autocomplete="off" spellcheck="false">
+      <div id="ac-drop"></div>
+    </div>
+    ${!S.searchQ ? `
+      <div style="margin-bottom:10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text3)">Trending Topics</div>
+      <div class="pill-row">
+        ${['True Crime','AI & Tech','Business','Health','History','Comedy','Space','Science'].map(t=>
+          `<button class="pill" onclick="setQ('${t}')">${t}</button>`).join('')}
+      </div>` : ''}
+  </div>
+  <div id="sr" style="padding:24px 0 40px">
+    ${S.searchQ
+      ? renderResults(S.searchQ)
+      : `<div class="sr-hd" style="margin-bottom:16px"><span style="display:inline-flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" width="14" height="14" style="fill:var(--teal);flex-shrink:0"><path d="M3 3h7v7H3zm0 11h7v7H3zm11-11h7v7h-7zm0 11h7v7h-7z"></path></svg> Browse by Category</span></div>
+         <div class="cat-grid">${CATS.map(c => catCard(c)).join('')}</div>`}
+  </div>`;
+}
+
+function bindSearch() {
+  const inp = document.getElementById('main-search');
+  if (!inp) return;
+  inp.focus();
+  inp.addEventListener('input', debounce(() => {
+    S.searchQ = inp.value.trim();
+    renderAcDrop(S.searchQ);
+    const sr = document.getElementById('sr');
+    if (sr) {
+      sr.innerHTML = S.searchQ
+        ? renderResults(S.searchQ)
+        : `<div style="display:grid;grid-template-columns:1fr 320px;gap:32px;align-items:start">
+             <div>
+               <div class="sr-hd" style="margin-bottom:14px"><span style="display:inline-flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" width="14" height="14" style="fill:var(--teal);flex-shrink:0"><path d="M3 3h7v7H3zm0 11h7v7H3zm11-11h7v7h-7zm0 11h7v7h-7z"></path></svg> Browse by Category</span></div>
+               <div class="cat-grid">${CATS.map(c => catCard(c)).join('')}</div>
+             </div>
+             <div>
+               <div class="sr-hd" style="margin-bottom:14px">🔥 Trending Topics</div>
+               ${renderTrendingList()}
+             </div>
+           </div>`;
+    }
+  }, 130));
+  inp.addEventListener('keydown', e => {
+    if (e.key==='Escape' || e.key==='Enter') closeAcDrop();
+  });
+  document.addEventListener('mousedown', outsideAc);
+}
+function outsideAc(e) {
+  if (!e.target.closest('.search-wrap')) {
+    closeAcDrop();
+    document.removeEventListener('mousedown', outsideAc);
+  }
+}
+
+function setQ(q) {
+  S.searchQ = q;
+  render();
+  // after render, scroll to results
+  setTimeout(() => {
+    const sr = document.getElementById('sr');
+    if (sr) sr.scrollIntoView({behavior:'smooth', block:'start'});
+  }, 80);
+}
+
+function scrollToTrending() {
+  const el = document.getElementById('trending-section');
+  if (el) el.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+/* ─────────────────────────────────────────────
+   TRENDING TOPICS DATA
+   Each entry: label, query, podCount, weeklyHits, bar %
+───────────────────────────────────────────── */
+const TRENDING_TOPICS = [
+  {label:'True Crime',      q:'crime',    pods:2, hits:'2.4M',  bar:100},
+  {label:'AI & Tech',       q:'tech',     pods:3, hits:'1.9M',  bar:82},
+  {label:'Business',        q:'business', pods:1, hits:'1.5M',  bar:66},
+  {label:'Comedy',          q:'arts',     pods:2, hits:'1.3M',  bar:58},
+  {label:'Health & Wellness',q:'health',  pods:1, hits:'1.1M',  bar:50},
+  {label:'History',         q:'history',  pods:1, hits:'940K',  bar:43},
+  {label:'Space & Science', q:'tech',     pods:1, hits:'810K',  bar:36},
+  {label:'Education',       q:'education',pods:1, hits:'670K',  bar:29},
+];
+
+function renderTrendingList() {
+  return `<div class="trend-list" id="trending-section">
+    ${TRENDING_TOPICS.map((t, i) => {
+      const rankClass = i===0?'top1':i===1?'top2':i===2?'top3':'';
+      return `<div class="trend-item ${rankClass}" onclick="setQ('${t.q}')">
+        <div class="trend-rank">${i+1}</div>
+        <div class="trend-name">${t.label}</div>
+        <div class="trend-bar"><div class="trend-bar-fill" style="width:${t.bar}%"></div></div>
+        <div class="trend-meta">${t.hits} weekly</div>
+        <span style="font-size:10px;color:var(--text3);flex-shrink:0">→</span>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+/* ─────────────────────────────────────────────
+   SEARCH PAGE  +  AUTOCOMPLETE
+───────────────────────────────────────────── */
+function renderSearch() {
+  return `
+  <div class="search-hero">
+    <div class="pg-title">Search &amp; Browse</div>
+    <div class="search-wrap">
+      <span class="search-ico">🔍</span>
+      <input id="main-search" type="text" placeholder="Podcasts, episodes, creators…"
+             value="${esc(S.searchQ)}" autocomplete="off" spellcheck="false">
+      <div id="ac-drop"></div>
+    </div>
+  </div>
+  <div id="sr" style="padding:24px 0 40px">
+    ${S.searchQ
+      ? renderResults(S.searchQ)
+      : `<div style="display:grid;grid-template-columns:1fr 320px;gap:32px;align-items:start">
+           <div>
+             <div class="sr-hd" style="margin-bottom:14px"><span style="display:inline-flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" width="14" height="14" style="fill:var(--teal);flex-shrink:0"><path d="M3 3h7v7H3zm0 11h7v7H3zm11-11h7v7h-7zm0 11h7v7h-7z"></path></svg> Browse by Category</span></div>
+             <div class="cat-grid">${CATS.map(c => catCard(c)).join('')}</div>
+           </div>
+           <div>
+             <div class="sr-hd" style="margin-bottom:14px">🔥 Trending Topics</div>
+             ${renderTrendingList()}
+           </div>
+         </div>`}
+  </div>`;
+}
+function renderAcDrop(q) {
+  const drop = document.getElementById('ac-drop');
+  if (!drop) return;
+  if (!q || q.length < 1) { closeAcDrop(); return; }
+  const lq       = q.toLowerCase();
+  const podHits  = PODS.filter(p => p.title.toLowerCase().includes(lq) || p.author.toLowerCase().includes(lq)).slice(0,4);
+  const epHits   = EPS.filter(e  => e.title.toLowerCase().includes(lq)).slice(0,4);
+  if (!podHits.length && !epHits.length) { closeAcDrop(); return; }
+
+  let h = '';
+  if (podHits.length) {
+    h += `<div class="ac-lbl">Podcasts</div>`;
+    h += podHits.map(p => `
+      <div class="ac-item" onclick="navGo('podcast','${p.id}');closeAcDrop()">
+        <div class="ac-art" style="background:linear-gradient(135deg,${p.col},#111)">${p.icon}</div>
+        <div class="ac-info">
+          <div class="ac-name">${highlight(p.title,q)}</div>
+          <div class="ac-sub">${p.author}</div>
+        </div>
+        <span class="ac-tag">Podcast</span>
+      </div>`).join('');
+  }
+  if (epHits.length) {
+    h += `<div class="ac-lbl">Episodes</div>`;
+    h += epHits.map(e => {
+      const p = PODS.find(x=>x.id===e.pid);
+      return `<div class="ac-item" onclick="playEp('${e.id}');closeAcDrop()">
+        <div class="ac-art" style="background:linear-gradient(135deg,${p.col},#111)">${p.icon}</div>
+        <div class="ac-info">
+          <div class="ac-name">${highlight(e.title,q)}</div>
+          <div class="ac-sub">${p.title} · ${e.dur}</div>
+        </div>
+        <span class="ac-tag">Episode</span>
+      </div>`;
+    }).join('');
+  }
+  drop.innerHTML = h;
+  drop.classList.add('open');
+}
+
+function closeAcDrop() {
+  const d = document.getElementById('ac-drop');
+  if (d) d.classList.remove('open');
+}
+
+/* Full results below search bar */
+function renderResults(q) {
+  const lq = q.toLowerCase();
+  const ph = PODS.filter(p => p.title.toLowerCase().includes(lq)||p.author.toLowerCase().includes(lq)||p.cat.toLowerCase().includes(lq));
+  const eh = EPS.filter(e  => e.title.toLowerCase().includes(lq)||e.desc.toLowerCase().includes(lq));
+  if (!ph.length && !eh.length)
+    return `<div class="no-results"><div class="nr-icon">🔇</div><p>No results for "<strong>${esc(q)}</strong>"</p></div>`;
+  let h = '';
+  if (ph.length) {
+    h += `<div class="sr-hd">🎙️ Podcasts <span style="font-size:12px;font-weight:400;color:var(--text3)">${ph.length}</span></div>`;
+    h += `<div class="pod-grid-5" style="margin-bottom:32px">${ph.slice(0,10).map(p=>podCard(p,false)).join('')}</div>`;
+  }
+  if (eh.length) {
+    h += `<div class="sr-hd">🎵 Episodes <span style="font-size:12px;font-weight:400;color:var(--text3)">${eh.length}</span></div>`;
+    h += `<div class="ep-list">${eh.slice(0,12).map((e,i)=>epRow(e,i+1)).join('')}</div>`;
+  }
+  return h;
+}
+
+/* ─────────────────────────────────────────────
+   CATEGORIES
+───────────────────────────────────────────── */
+function renderCategories() {
+  return `
+  <div class="pg-hd">
+    <div class="pg-title">Browse <span>Categories</span></div>
+    <div class="pg-sub">Explore ${CATS.length} topics · thousands of podcasts</div>
+  </div>
+  <div class="section" style="padding-bottom:48px">
+    <div class="cat-grid">${CATS.map(c=>catCard(c)).join('')}</div>
+  </div>`;
+}
+
+function renderCatDetail() {
+  const cat = CATS.find(c => c.id===S.catId);
+  if (!cat) return emptyEl('🤔','Category not found','');
+  const pods = PODS.filter(p => p.cat===cat.id);
+  const eps  = EPS.filter(e  => { const p=PODS.find(x=>x.id===e.pid); return p&&p.cat===cat.id; });
+  return `
+  <button class="back-btn" onclick="navBack()">← Back to Categories</button>
+  <div class="pg-hd" style="display:flex;align-items:center;gap:18px">
+    <div style="font-size:52px">${cat.icon}</div>
+    <div>
+      <div class="pg-title">${cat.name}</div>
+      <div class="pg-sub">${cat.cnt} podcasts in this category</div>
+    </div>
+  </div>
+  ${pods.length?`<div class="section"><div class="sec-hd"><div class="sec-title">Podcasts</div></div>
+    <div class="pod-grid">${pods.map(p=>podCard(p,false)).join('')}</div></div>`:''}
+  ${eps.length?`<div class="section" style="padding-bottom:48px"><div class="sec-hd"><div class="sec-title">Episodes</div></div>
+    <div class="ep-list">${eps.map((e,i)=>epRow(e,i+1)).join('')}</div></div>`:''}`;
+}
+
+/* ─────────────────────────────────────────────
+   LIBRARY
+───────────────────────────────────────────── */
+function renderLibrary() {
+  return `
+  <div class="pg-hd">
+    <div class="pg-title">Your <span>Library</span></div>
+    <div class="pg-sub">Liked episodes, playlists and followed podcasts</div>
+  </div>
+  <div class="lib-tabs">
+    ${[['liked','❤️ Liked'],['playlists','🎵 Playlists'],['followed','📻 Following']].map(([id,lbl])=>
+      `<button class="lib-tab ${S.libTab===id?'active':''}" onclick="libTab('${id}')">${lbl}</button>`
+    ).join('')}
+  </div>
+  <div id="lib-body" class="lib-body">${libContent()}</div>`;
+}
+
+function libTab(tab) {
+  S.libTab = tab;
+  // push to history so back button works
+  H.stack = H.stack.slice(0, H.cursor + 1);
+  H.stack.push(snapshot());
+  H.cursor = H.stack.length - 1;
+  updateHistoryButtons();
+  updateTopNavActive();
+  updateBreadcrumb();
+  document.querySelectorAll('.lib-tab').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.lib-tab').forEach(el => {
+    if (el.textContent.includes(tab==='liked'?'Liked':tab==='playlists'?'Playlist':'Following'))
+      el.classList.add('active');
+  });
+  const b = document.getElementById('lib-body');
+  if (b) b.innerHTML = libContent();
+}
+
+function libContent() {
+  if (S.libTab === 'liked') {
+    const eps = EPS.filter(e => S.liked.has(e.id));
+    if (!eps.length) return emptyEl('♥','No liked episodes','Click the heart on any episode to save it here.');
+    return `<div class="ep-list">${eps.map((e,i)=>epRow(e,i+1)).join('')}</div>`;
+  }
+
+  if (S.libTab === 'playlists') {
+    return `
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
+      <div class="sec-title">My Playlists</div>
+      <button class="btn btn-amber" style="padding:9px 18px;font-size:12px" onclick="showLibCreatePl()">+ New Playlist</button>
+    </div>
+    <!-- inline create form -->
+    <div class="pl-create-form" id="lib-pl-form">
+      <h4>Create New Playlist</h4>
+      <input type="text" id="lib-pl-name" placeholder="Playlist name…" maxlength="48"
+             onkeydown="if(event.key==='Enter')libCreatePl()">
+      <div class="pl-create-form-btns">
+        <button style="background:var(--bg5);color:var(--text2);border:1px solid var(--border)" onclick="hideLibCreatePl()">Cancel</button>
+        <button style="background:var(--amber);color:#000" onclick="libCreatePl()">Create</button>
+      </div>
+    </div>
+    <div class="pl-grid">
+      ${S.playlists.map(pl => plCard(pl)).join('')}
+      <div class="pl-new" onclick="showLibCreatePl()">
+        <div class="ni">➕</div>
+        <div class="nl">New Playlist</div>
+      </div>
+    </div>`;
+  }
+
+  if (S.libTab === 'followed') {
+    const pods = PODS.filter(p => S.followed.has(p.id));
+    if (!pods.length) return emptyEl('📻','No followed podcasts','Follow a podcast to see it here.');
+    return `<div class="pod-grid">${pods.map(p=>podCard(p,false)).join('')}</div>`;
+  }
+  return '';
+}
+
+function showLibCreatePl() {
+  const f = document.getElementById('lib-pl-form');
+  if (f) { f.classList.add('open'); f.querySelector('input').focus(); }
+}
+function hideLibCreatePl() {
+  const f = document.getElementById('lib-pl-form');
+  if (f) { f.classList.remove('open'); f.querySelector('input').value=''; }
+}
+function libCreatePl() {
+  const name = (document.getElementById('lib-pl-name').value||'').trim();
+  if (!name) { toast('Enter a playlist name'); return; }
+  const icons = ['🎵','⚡','🌟','🎯','🔥','💎','🎸','🎤'];
+  const cols  = ['#1a0a00','#001a10','#0a001a','#1a0010','#001a1a','#1a1200'];
+  S.playlists.push({
+    id:'pl'+Date.now(), name,
+    icon: icons[Math.floor(Math.random()*icons.length)],
+    col:  cols[Math.floor(Math.random()*cols.length)],
+    eps:  [],
+  });
+  toast(`Playlist "${name}" created!`);
+  hideLibCreatePl();
+  const b = document.getElementById('lib-body');
+  if (b) b.innerHTML = libContent();
+}
+function deletePl(plId) {
+  S.playlists = S.playlists.filter(p => p.id!==plId);
+  toast('Playlist deleted');
+  const b = document.getElementById('lib-body');
+  if (b) b.innerHTML = libContent();
+}
+
+/* ─────────────────────────────────────────────
+   PLAYLIST DETAIL
+───────────────────────────────────────────── */
+function renderPlaylistDetail() {
+  const pl = S.playlists.find(p => p.id===S.plId);
+  if (!pl) return emptyEl('🤔','Playlist not found','');
+  const eps = pl.eps.map(id => EPS.find(e=>e.id===id)).filter(Boolean);
+  return `
+  <button class="back-btn" onclick="navBack()">← Back to Library</button>
+  <div class="pd-hero">
+    <div class="pd-art" style="background:linear-gradient(135deg,${pl.col},#111)">${pl.icon}</div>
+    <div class="pd-info">
+      <div class="pd-tag">Playlist</div>
+      <div class="pd-title">${esc(pl.name)}</div>
+      <div class="pd-meta">${eps.length} episode${eps.length!==1?'s':''}</div>
+      <div class="pd-actions">
+        ${eps.length?`<button class="btn btn-amber" onclick="playPlaylist('${pl.id}')">▶ Play All</button>`:''}
+        <button class="btn btn-ghost" style="color:var(--rose);border-color:var(--rose)"
+          onclick="if(confirm('Delete this playlist?')){deletePl('${pl.id}');navGo('library')}">🗑 Delete Playlist</button>
+      </div>
+    </div>
+  </div>
+  <div style="padding:28px 0 48px">
+    <div class="det-eps-hd">Episodes</div>
+    ${eps.length
+      ? `<div class="ep-list">${eps.map((e,i)=>epRowPl(e,i+1,pl.id)).join('')}</div>`
+      : `<div class="empty"><div class="ei">📭</div><p>No episodes yet. Use "+ Add to Playlist" in the player.</p></div>`}
+  </div>`;
+}
+
+function removeFromPl(plId, epId) {
+  const pl = S.playlists.find(p=>p.id===plId);
+  if (!pl) return;
+  pl.eps = pl.eps.filter(id=>id!==epId);
+  toast('Removed from playlist');
+  render();
+}
+
+/* ─────────────────────────────────────────────
+   PODCAST DETAIL
+───────────────────────────────────────────── */
+function renderPodcast() {
+  const pod = PODS.find(p=>p.id===S.podId);
+  if (!pod) return emptyEl('🤔','Podcast not found','');
+  const eps  = EPS.filter(e=>e.pid===pod.id);
+  const isF  = S.followed.has(pod.id);
+  const cat  = CATS.find(c=>c.id===pod.cat);
+  return `
+  <button class="back-btn" onclick="navBack()">← Back</button>
+  <div class="det-hero">
+    <div class="det-art" style="background:linear-gradient(135deg,${pod.col},#111)">${pod.icon}</div>
+    <div class="det-info">
+      <div class="det-cat">${cat?cat.name:''}</div>
+      <div class="det-title">${pod.title}</div>
+      <div class="det-author">by ${pod.author}</div>
+      <div class="det-desc">${pod.desc}</div>
+      <div class="det-stats">
+        <div><div class="ds-v">${fmtN(pod.flw)}</div><div class="ds-l">Followers</div></div>
+        <div style="margin-left:24px"><div class="ds-v">${pod.eps}</div><div class="ds-l">Episodes</div></div>
+        <div style="margin-left:24px"><div class="ds-v">⭐ ${pod.rat}</div><div class="ds-l">Rating</div></div>
+      </div>
+      <div class="det-actions">
+        <button class="btn-follow ${isF?'following':''}" onclick="toggleFollow('${pod.id}')">
+          ${isF?'✓ Following':'+ Follow'}
+        </button>
+        <button class="btn btn-ghost" onclick="playPod('${pod.id}')">▶ Play Latest</button>
+      </div>
+    </div>
+  </div>
+  <div class="det-eps">
+    <div class="det-eps-hd">
+      All Episodes
+      <span style="font-size:13px;font-weight:400;color:var(--text3)">${eps.length} episodes</span>
+    </div>
+    ${eps.length
+      ? `<div class="ep-list">${eps.map((e,i)=>epRow(e,i+1)).join('')}</div>`
+      : `<div class="empty"><div class="ei">📭</div><p>No episodes yet.</p></div>`}
+  </div>`;
+}
+
+/* ─────────────────────────────────────────────
+   CARD / ROW RENDERERS
+───────────────────────────────────────────── */
+function podCard(p, trending) {
+  const cat  = CATS.find(c=>c.id===p.cat);
+  const isQ  = S.queue[S.qi]?.pid===p.id && !aud.paused;
+  return `
+  <div class="pod-card" onclick="navGo('podcast','${p.id}')">
+    ${trending?`<div class="pod-badge">🔥 Hot</div>`:''}
+    <div class="pod-art" style="background:linear-gradient(150deg,${p.col} 0%,#111 100%)">
+      <span style="position:relative;z-index:1">${p.icon}</span>
+    </div>
+    <div class="pod-body">
+      <div class="pod-cat">${cat?cat.name:p.cat}</div>
+      <div class="pod-title">${p.title}</div>
+      <div class="pod-author">${p.author}</div>
+      <div class="pod-footer">
+        <span class="pod-stat">🎧 ${fmtN(p.flw)}</span>
+        <button class="pod-playbtn" onclick="event.stopPropagation();playPod('${p.id}')">${isQ?'⏸':'▶'}</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function catCard(c) {
+  return `
+  <div class="cat-card" style="--cc:${c.col}" onclick="navGo('cat-detail','${c.id}')">
+    <div class="cat-icon">${c.icon}</div>
+    <div class="cat-name">${c.name}</div>
+    <div class="cat-cnt">${c.cnt} shows</div>
+  </div>`;
+}
+
+function epRow(e, idx) {
+  const p      = PODS.find(x=>x.id===e.pid);
+  if (!p) return '';
+  const isPlay = S.queue[S.qi]?.id===e.id && !aud.paused;
+  const isLike = S.liked.has(e.id);
+  return `
+  <div class="ep-row ${isPlay?'playing':''}" onclick="playEp('${e.id}')">
+    <div class="ep-idx">${isPlay?'<div class="wave"><span></span><span></span><span></span></div>':idx}</div>
+    <div class="ep-art" style="background:linear-gradient(135deg,${p.col},#111)">${p.icon}</div>
+    <div class="ep-info">
+      <div class="ep-title">${e.title}</div>
+      <div class="ep-meta"><span>${p.title}</span><span>·</span><span>${e.date}</span></div>
+    </div>
+    <div class="ep-actions">
+      <span class="ep-dur">${e.dur}</span>
+      <button class="ep-like ${isLike?'liked':''}" onclick="event.stopPropagation();toggleLike('${e.id}')" title="${isLike?'Remove from Favorites':'Add to Favorites'}">&#9829;</button>
+      <button class="ep-btn"  onclick="event.stopPropagation();playEp('${e.id}')">${isPlay?'⏸':'▶'}</button>
+    </div>
+  </div>`;
+}
+
+function epRowPl(e, idx, plId) {
+  const p      = PODS.find(x=>x.id===e.pid);
+  if (!p) return '';
+  const isPlay = S.queue[S.qi]?.id===e.id && !aud.paused;
+  return `
+  <div class="ep-row ${isPlay?'playing':''}" onclick="playEp('${e.id}')">
+    <div class="ep-idx">${isPlay?'<div class="wave"><span></span><span></span><span></span></div>':idx}</div>
+    <div class="ep-art" style="background:linear-gradient(135deg,${p.col},#111)">${p.icon}</div>
+    <div class="ep-info">
+      <div class="ep-title">${e.title}</div>
+      <div class="ep-meta"><span>${p.title}</span><span>·</span><span>${e.date}</span></div>
+    </div>
+    <div class="ep-actions">
+      <span class="ep-dur">${e.dur}</span>
+      <button class="ep-btn" style="color:var(--rose)" onclick="event.stopPropagation();removeFromPl('${plId}','${e.id}')" title="Remove">✕</button>
+      <button class="ep-btn" onclick="event.stopPropagation();playEp('${e.id}')">${isPlay?'⏸':'▶'}</button>
+    </div>
+  </div>`;
+}
+
+function rpCard(e) {
+  const p   = PODS.find(x=>x.id===e.pid);
+  if (!p) return '';
+  const pct = Math.floor(Math.random()*65)+15;
+  return `
+  <div class="rp-card" onclick="playEp('${e.id}')">
+    <div class="rp-art" style="background:linear-gradient(135deg,${p.col},#111)">${p.icon}</div>
+    <div class="rp-info">
+      <div class="rp-ep">${e.title}</div>
+      <div class="rp-pod">${p.title} · ${e.dur}</div>
+      <div class="rp-bar"><div class="rp-bar-fill" style="width:${pct}%"></div></div>
+    </div>
+    <button class="rp-play" onclick="event.stopPropagation();playEp('${e.id}')">▶</button>
+  </div>`;
+}
+
+function plCard(pl) {
+  const cnt = pl.eps.length;
+  return `
+  <div class="pl-card" onclick="navGo('playlist','${pl.id}')">
+    <div class="pl-cover" style="background:linear-gradient(135deg,${pl.col},#111)">
+      ${pl.icon}
+      <div class="pl-ep-cnt">${cnt} eps</div>
+    </div>
+    <div class="pl-body">
+      <div class="pl-name">${esc(pl.name)}</div>
+      <div class="pl-meta">${cnt} episode${cnt!==1?'s':''}</div>
+    </div>
+    <div class="pl-foot">
+      <button class="pl-btn" onclick="event.stopPropagation();playPlaylist('${pl.id}')">▶ Play</button>
+      <button class="pl-btn del" onclick="event.stopPropagation();if(confirm('Delete playlist?')){deletePl('${pl.id}')}">🗑 Delete</button>
+    </div>
+  </div>`;
+}
+
+function emptyEl(icon, title, msg) {
+  return `<div class="empty"><div class="ei">${icon}</div><div class="et">${title}</div>${msg?`<p>${msg}</p>`:''}</div>`;
+}
+
+/* ─────────────────────────────────────────────
+   UTILITIES
+───────────────────────────────────────────── */
+function fmtT(s) {
+  const m = Math.floor(s/60), sec = Math.floor(s%60);
+  return m + ':' + String(sec).padStart(2,'0');
+}
+function fmtN(n) {
+  return n>=1e6 ? (n/1e6).toFixed(1)+'M' : n>=1000 ? (n/1000).toFixed(1)+'K' : String(n);
+}
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function highlight(text, q) {
+  const re = new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi');
+  return esc(text).replace(re,'<mark>$1</mark>');
+}
+function debounce(fn, ms) { let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a),ms); }; }
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(()=>el.classList.remove('show'), 2800);
+}
+
+/* ─────────────────────────────────────────────
+   BOOT
+───────────────────────────────────────────── */
+// Seed initial history entry for Home
+H.stack  = [snapshot()];
+H.cursor = 0;
+render();
+updateHistoryButtons();
+updateBreadcrumb();
+updatePlayerHeart();
+bindTnSearch();
+</script>
+</body>
+</html>
